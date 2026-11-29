@@ -1,6 +1,6 @@
 # 🌱 Grünstrom Monitor – iPhone Web-App (PWA)
 
-Mobile Web-App für das iPhone (PLZ **20253** / Gebotszone **DE-LU**), kostenlos gehostet über **GitHub Pages** und automatisch **jede Stunde um :05** durch eine GitHub Action aktualisiert.
+Mobile Web-App für das iPhone (PLZ **20253** / Gebotszone **DE-LU**), kostenlos gehostet über **GitHub Pages** und automatisch **jede Stunde um :19** durch eine GitHub Action aktualisiert.
 
 ## Enthalten
 * **Live-Jetzt-Ansicht (`⚡ Jetzt`):** Aktueller Ökostrom-Anteil (%), Strom-Ampel, Börsenpreis (ct/kWh), Vergleich zum besten kommenden 2-Std.-Fenster und interaktives 15-Minuten-Profil mit durchgezogener 45-%-Preiskurve.

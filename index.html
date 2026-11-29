@@ -700,7 +700,7 @@
         <div class="card" style="display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:15px;font-weight:800;">🔄 Stündliche Datenquelle</div>
           <p style="margin:0;font-size:12px;color:var(--text-muted);line-height:1.5;">
-            Eine GitHub Action aktualisiert <code style="font-family:monospace;">data/latest.json</code> automatisch <strong>jede Stunde um :05</strong> über die Fraunhofer-ISE Energy-Charts API (<code style="font-family:monospace;">/signal</code>, <code style="font-family:monospace;">/ren_share_forecast</code>, <code style="font-family:monospace;">/price</code>).
+            Eine GitHub Action aktualisiert <code style="font-family:monospace;">data/latest.json</code> automatisch <strong>jede Stunde um :19</strong> über die Fraunhofer-ISE Energy-Charts API (<code style="font-family:monospace;">/signal</code>, <code style="font-family:monospace;">/ren_share_forecast</code>, <code style="font-family:monospace;">/price</code>).
           </p>
           <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:8px;border-top:1px solid var(--border);">
             <span style="color:var(--text-muted);">Letzter Abruf:</span>
@@ -1470,7 +1470,7 @@
         computeNowIndex();
         renderHeroAndKpis();
         if (currentTab === 'now') renderNowChart();
-        if (Date.now() - lastLoadedAtMs > 5 * 60 * 1000) loadData(false);
+        if (Date.now() - lastLoadedAtMs > 60 * 1000) loadData(false);
       }
     });
     setInterval(() => {
