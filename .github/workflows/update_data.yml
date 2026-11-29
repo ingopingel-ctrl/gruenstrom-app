@@ -2,8 +2,8 @@ name: Stündliches Grünstrom-Datenupdate (PWA)
 
 on:
   schedule:
-    # Läuft jede Stunde um Minute :05 (UTC == MEZ/MESZ-stündlich gleich)
-    - cron: '5 * * * *'
+    # Läuft jede Stunde um Minute :19 (abseits der vollen Stunde, weniger GitHub-Stau)
+    - cron: '19 * * * *'
   workflow_dispatch: # Sofortiges manuelles Update per Klick möglich
 
 permissions:
