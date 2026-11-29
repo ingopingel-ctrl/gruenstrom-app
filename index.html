@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Grünstrom Monitor • PLZ 20253</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Grünstrom" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --card-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      --accent-text: #065f46;
+      --header-bg: rgba(255, 255, 255, 0.92);
+      --curve-col: #1e293b;
+      --curve-halo: #ffffff;
+      --grid-line: #e2e8f0;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-muted: #0f172a;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-border: #065f46;
+      --accent-text: #6ee7b7;
+      --header-bg: rgba(30, 41, 59, 0.94);
+      --curve-col: #f8fafc;
+      --curve-halo: #0f172a;
+      --grid-line: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100%;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Sticky Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .plz-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .sync-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.emerald { color: var(--accent); }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spinning { animation: spin 0.65s linear infinite; }
+
+    .toast {
+      margin: 8px 14px 0 14px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .warn-banner {
+      margin: 10px 14px 0 14px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--text);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    /* Main Content Stack */
+    .main-pad {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+    }
+
+    /* Hero Live Card */
+    .hero-card {
+      border-radius: 18px;
+      padding: 15px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #065f46, #10b981);
+      box-shadow: 0 4px 14px rgba(6, 95, 70, 0.16);
+    }
+    .hero-card.amber { background: linear-gradient(135deg, #0f766e, #059669); }
+    .hero-card.red { background: linear-gradient(135deg, #881337, #e11d48); }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.94;
+    }
+
+    .hero-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+
+    .hero-metrics {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .hero-ren {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-price {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1;
+      text-align: right;
+    }
+
+    .hero-sublbl {
+      font-size: 11px;
+      opacity: 0.88;
+      margin-top: 4px;
+    }
+
+    .hero-advice {
+      margin-top: 12px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.22);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+    }
+    .kpi-title.muted { color: var(--text-muted); }
+
+    .kpi-main {
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--card-muted);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill-toggle {
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .inspect-bar {
+      margin-top: 9px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .top-caption {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 8px 38px 2px 42px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .q-bar { cursor: pointer; }
+    .q-bar:hover { filter: brightness(1.14); }
+
+    .empty-box {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Timer Tab */
+    .chip-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .slider-row {
+      margin-top: 12px;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #059669;
+      cursor: pointer;
+    }
+
+    .horizon-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .hor-pill {
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hor-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .mini-strip {
+      display: flex;
+      height: 16px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      margin-top: 5px;
+    }
+
+    /* Details List */
+    .detail-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .badge-soft {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .badge-red {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(225, 29, 72, 0.14);
+      color: #e11d48;
+      white-space: nowrap;
+    }
+
+    .install-card {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #064e3b;
+      border-radius: 16px;
+      padding: 13px;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) 12px;
+    }
+
+    .bottom-nav-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 0;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Header -->
+    <header class="app-header">
+      <div>
+        <div class="brand-row">
+          <span class="brand-title">🌱 Grünstrom</span>
+          <span id="header-plz-badge" class="plz-pill">PLZ 20253</span>
+        </div>
+        <div id="header-sync-text" class="sync-sub tabular">Lade aktuelle Daten...</div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-theme" type="button" class="icon-btn" onclick="toggleTheme()" aria-label="Darstellung wechseln">☀️</button>
+        <button id="btn-refresh" type="button" class="icon-btn emerald" onclick="loadData(true)" aria-label="Aktualisieren">
+          <span id="refresh-icon">↻</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="status-toast" class="toast hidden">✓ Daten aktualisiert</div>
+    <div id="stale-banner" class="warn-banner hidden"></div>
+
+    <!-- Main View -->
+    <main class="main-pad">
+      <!-- TAB 1: JETZT -->
+      <section id="tab-now" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="live-hero-card" class="hero-card">
+          <div class="hero-top">
+            <span id="hero-slot-range" class="tabular">● GERADE JETZT</span>
+            <span id="hero-ampel-pill" class="hero-pill">Lädt...</span>
+          </div>
+          <div class="hero-metrics">
+            <div>
+              <div id="hero-ren-value" class="hero-ren tabular">– %</div>
+              <div class="hero-sublbl">Ökostrom im Netz</div>
+            </div>
+            <div>
+              <div id="hero-price-value" class="hero-price tabular">– ct</div>
+              <div class="hero-sublbl" style="text-align:right;">Börsenpreis / kWh</div>
+            </div>
+          </div>
+          <div id="hero-advice-box" class="hero-advice">Daten werden geladen...</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-title">🌱 Bestes Öko (2h)</div>
+            <div id="kpi-best-eco-time" class="kpi-main tabular">–</div>
+            <div id="kpi-best-eco-sub" class="kpi-sub tabular">–</div>
+          </div>
+          <div class="card">
+            <div class="kpi-title muted">💶 Günstigster (2h)</div>
+            <div id="kpi-best-price-time" class="kpi-main tabular">–</div>
+            <div id="kpi-best-price-sub" class="kpi-sub tabular">–</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="segmented">
+            <button id="seg-now24" type="button" class="seg-btn active" onclick="setChartRange('now24')">Ab jetzt (24h)</button>
+            <button id="seg-today" type="button" class="seg-btn" onclick="setChartRange('today')">Heute</button>
+            <button id="seg-tomorrow" type="button" class="seg-btn" onclick="setChartRange('tomorrow')">Morgen</button>
+          </div>
+
+          <div class="chart-head">
+            <div>
+              <div style="font-size:13.5px;font-weight:800;">15-Min.-Verlauf</div>
+              <div id="chart-sub-info" style="font-size:10.5px;color:var(--text-muted);margin-top:1px;">Bündige Balken (%) + Preiskurve (45 %)</div>
+            </div>
+            <button id="btn-toggle-curve" type="button" class="pill-toggle" onclick="toggleCurve()">Preiskurve: An</button>
+          </div>
+
+          <div class="inspect-bar tabular">
+            <span id="inspect-left">Balken antippen f&uuml;r Werte</span>
+            <span id="inspect-right" style="font-weight:800;"></span>
+          </div>
+
+          <div id="chart-active-area">
+            <div class="top-caption">Ökostrom-Anteil (%) &uarr;</div>
+            <div id="app-chart-wrap" class="chart-wrap">
+              <table style="width:100%;border-collapse:collapse;">
+                <tr style="height:20px;">
+                  <td style="width:42px;padding:0 5px 4px 0;text-align:right;vertical-align:bottom;font-size:9px;font-weight:700;color:var(--text-muted);">ZEIT</td>
+                  <td id="app-plot-ref" style="border-left:1.5px solid #94a3b8;border-bottom:1.5px solid #94a3b8;padding:0 0 4px 0;vertical-align:bottom;">
+                    <table style="width:100%;border-collapse:collapse;table-layout:fixed;"><tr id="app-top-axis"></tr></table>
+                  </td>
+                  <td style="width:38px;padding:0 0 4px 5px;text-align:right;vertical-align:bottom;font-size:9px;font-weight:700;color:var(--accent);">Ø</td>
+                </tr>
+                <tbody id="app-chart-body"></tbody>
+                <tr id="app-bottom-axis-wrap">
+                  <td style="width:42px;padding:0;"></td>
+                  <td style="border-left:1.5px solid #94a3b8;border-top:1.5px solid #94a3b8;padding:4px 0 0 0;vertical-align:top;">
+                    <table style="width:100%;border-collapse:collapse;table-layout:fixed;"><tr id="app-bottom-axis"></tr></table>
+                    <div id="app-price-caption" style="text-align:center;font-size:9.5px;font-weight:600;color:var(--text-muted);margin-top:4px;"></div>
+                  </td>
+                  <td style="width:38px;padding:4px 0 0 5px;text-align:right;vertical-align:top;font-size:9px;font-weight:700;color:var(--accent);">Ampel</td>
+                </tr>
+              </table>
+              <svg id="app-price-svg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;"></svg>
+            </div>
+          </div>
+
+          <div id="chart-empty-area" class="empty-box hidden">
+            <strong>Prognose für morgen noch nicht veröffentlicht</strong><br />
+            Energy-Charts liefert die Day-Ahead-Börsenpreise und 15-Minuten-Werte für morgen jeden Nachmittag ab ca. <strong>13:00 – 14:00 Uhr</strong>.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TIMER -->
+      <section id="tab-timer" class="hidden" style="flex-direction:column;gap:12px;">
+        <div class="card">
+          <div style="font-size:15px;font-weight:800;">⏱️ Geräte-Startzeit-Rechner</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+            Berechnet ab <strong id="timer-now-lbl" class="tabular">–</strong> das beste Laufzeitfenster
+          </div>
+
+          <div class="chip-grid">
+            <button type="button" id="app-dish" class="chip-btn active" onclick="selectAppliance('dish', 2.5)">🍽️ Spülmaschine (2,5h)</button>
+            <button type="button" id="app-wash" class="chip-btn" onclick="selectAppliance('wash', 2.0)">🧺 Waschmaschine (2h)</button>
+            <button type="button" id="app-dry" class="chip-btn" onclick="selectAppliance('dry', 1.5)">💨 Trockner (1,5h)</button>
+            <button type="button" id="app-ev" class="chip-btn" onclick="selectAppliance('ev', 4.0)">🚗 E-Auto laden (4h)</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-labels">
+              <span>Laufzeit anpassen</span>
+              <span id="timer-dur-label" class="tabular" style="font-weight:800;color:var(--accent);">2 Std. 30 Min.</span>
+            </div>
+            <input id="timer-dur-slider" type="range" min="2" max="24" value="10" oninput="updateTimerDuration(parseInt(this.value, 10))" />
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--text-muted);margin-bottom:5px;">Worauf optimieren?</div>
+            <div class="segmented">
+              <button type="button" id="opt-eco" class="seg-btn active" onclick="setTimerGoal('eco')">🌱 Max. Öko</button>
+              <button type="button" id="opt-mix" class="seg-btn" onclick="setTimerGoal('mix')">⚖️ Kombi</button>
+              <button type="button" id="opt-price" class="seg-btn" onclick="setTimerGoal('price')">💶 Günstig</button>
+            </div>
+          </div>
+
+          <div class="horizon-row">
+            <button type="button" id="hor-24" class="hor-pill active" onclick="setTimerHorizon('24h')">Nächste 24 Std.</button>
+            <button type="button" id="hor-morning" class="hor-pill" onclick="setTimerHorizon('morning8')">Fertig bis morgen 08:00</button>
+            <button type="button" id="hor-today" class="hor-pill" onclick="setTimerHorizon('today')">Noch heute</button>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <span>EMPFOHLENE STARTZEIT</span>
+            <span id="timer-countdown-pill" class="hero-pill tabular">–</span>
+          </div>
+          <div style="margin-top:10px;">
+            <div id="timer-result-window" class="tabular" style="font-size:20px;font-weight:900;line-height:1.2;">–</div>
+            <div id="timer-result-metrics" class="tabular" style="font-size:12px;font-weight:600;opacity:0.95;margin-top:4px;">–</div>
+          </div>
+          <div id="timer-delta-box" class="hero-advice">–</div>
+          <div style="margin-top:10px;">
+            <div style="font-size:10.5px;opacity:0.9;font-weight:600;">Dein Zeitfenster in den kommenden 24 Stunden:</div>
+            <div id="timer-mini-strip" class="mini-strip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DETAILS -->
+      <section id="tab-details" class="hidden" style="flex-direction:column;gap:12px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:9px;">
+          <div style="font-size:15px;font-weight:800;">🚦 Zeitfenster &amp; Netzstatus</div>
+          <div id="details-windows-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:15px;font-weight:800;">🔄 Stündliche Datenquelle</div>
+          <p style="margin:0;font-size:12px;color:var(--text-muted);line-height:1.5;">
+            Eine GitHub Action aktualisiert <code style="font-family:monospace;">data/latest.json</code> automatisch <strong>jede Stunde um :05</strong> über die Fraunhofer-ISE Energy-Charts API (<code style="font-family:monospace;">/signal</code>, <code style="font-family:monospace;">/ren_share_forecast</code>, <code style="font-family:monospace;">/price</code>).
+          </p>
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:8px;border-top:1px solid var(--border);">
+            <span style="color:var(--text-muted);">Letzter Abruf:</span>
+            <strong id="details-sync-badge" class="tabular" style="color:var(--accent);">–</strong>
+          </div>
+        </div>
+
+        <div class="install-card">
+          <div style="font-size:14px;font-weight:800;margin-bottom:6px;">📲 Als App auf dem iPhone speichern</div>
+          <ol style="margin:0;padding-left:18px;font-size:12px;line-height:1.55;">
+            <li>Diese Seite in <strong>Safari</strong> auf dem iPhone öffnen</li>
+            <li>Unten auf das <strong>Teilen-Symbol</strong> tippen</li>
+            <li><strong>„Zum Home-Bildschirm“</strong> wählen → öffnet künftig im Vollbild wie eine native App</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Sticky Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="Hauptnavigation">
+    <div class="bottom-nav-inner">
+      <button id="nav-now" type="button" class="nav-btn active" onclick="switchTab('now')">
+        <span style="font-size:18px;line-height:1;">⚡</span>
+        <span style="font-size:10.5px;">Jetzt</span>
+      </button>
+      <button id="nav-timer" type="button" class="nav-btn" onclick="switchTab('timer')">
+        <span style="font-size:18px;line-height:1;">⏱️</span>
+        <span style="font-size:10.5px;">Timer</span>
+      </button>
+      <button id="nav-details" type="button" class="nav-btn" onclick="switchTab('details')">
+        <span style="font-size:18px;line-height:1;">📋</span>
+        <span style="font-size:10.5px;">Details</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    let payload = null;
+    let combinedSlots = []; // Array of 192: [ren, sig, price]
+    let nowIdx = 0;         // Current slot index in combinedSlots (0..191)
+    let isLiveDateMatch = true;
+    let currentTab = 'now';
+    let chartRange = 'now24';
+    let showCurve = true;
+    let lastLoadedAtMs = 0;
+
+    let timerSlots = 10;
+    let timerGoal = 'eco';
+    let timerHorizon = '24h';
+    let lastPMax = 40;
+
+    // Theme Initialization (persisted or system default)
+    function initTheme() {
+      const saved = localStorage.getItem('gruenstrom_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(saved || (prefersDark ? 'dark' : 'light'), false);
+    }
+
+    function setTheme(theme, save = true) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btn-theme').textContent = theme === 'dark' ? '🌙' : '☀️';
+      if (save) localStorage.setItem('gruenstrom_theme', theme);
+      if (payload && currentTab === 'now') renderNowChart();
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      setTheme(cur === 'dark' ? 'light' : 'dark', true);
+    }
+
+    function fmtDe(num, digits = 1) {
+      if (num === null || num === undefined || Number.isNaN(num)) return '–';
+      return num.toFixed(digits).replace('.', ',');
+    }
+
+    function getBerlinClock() {
+      const now = new Date();
+      const isoDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Berlin',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(now);
+      const parts = new Intl.DateTimeFormat('de-DE', {
+        timeZone: 'Europe/Berlin',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      const h = parseInt(parts.find((p) => p.type === 'hour').value, 10) % 24;
+      const m = parseInt(parts.find((p) => p.type === 'minute').value, 10);
+      return { isoDate, hour: h, minute: m, daySlot: h * 4 + Math.floor(m / 15) };
+    }
+
+    function computeNowIndex() {
+      if (!payload) return;
+      const clk = getBerlinClock();
+      if (clk.isoDate === payload.today.iso_date) {
+        nowIdx = clk.daySlot;
+        isLiveDateMatch = true;
+      } else if (clk.isoDate === payload.tomorrow.iso_date && payload.tomorrow.has_green) {
+        nowIdx = 96 + clk.daySlot;
+        isLiveDateMatch = true;
+      } else {
+        nowIdx = Math.min(95, clk.daySlot);
+        isLiveDateMatch = false;
+      }
+
+      const staleEl = document.getElementById('stale-banner');
+      if (!isLiveDateMatch) {
+        staleEl.innerHTML = `ℹ️ Anzeige nutzt gespeicherte Daten vom <strong>${payload.today.short_label}</strong> (Stand ${payload.updated_at_label}). Tippe oben rechts auf <strong>↻</strong> oder prüfe den stündlichen GitHub-Action-Lauf.`;
+        staleEl.classList.remove('hidden');
+      } else {
+        staleEl.classList.add('hidden');
+      }
+    }
+
+    function idxToTime(idx) {
+      const rel = idx % 96;
+      const h = Math.floor(rel / 4);
+      const m = (rel % 4) * 15;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function idxToDayLabel(idx) {
+      if (!payload) return idx < 96 ? 'Heute' : 'Morgen';
+      const clk = getBerlinClock();
+      const dIso = idx < 96 ? payload.today.iso_date : payload.tomorrow.iso_date;
+      if (dIso === clk.isoDate) return 'Heute';
+      if (idx >= 96 && payload.today.iso_date === clk.isoDate) return 'Morgen';
+      return idx < 96 ? payload.today.short_label : payload.tomorrow.short_label;
+    }
+
+    function idxToEndInfo(idx) {
+      if (idx === 95) return `${idxToDayLabel(95)} 24:00`;
+      if (idx >= 191) return `${idxToDayLabel(191)} 24:00`;
+      return `${idxToDayLabel(idx + 1)} ${idxToTime(idx + 1)}`;
+    }
+
+    function fmtDuration(slots) {
+      const mins = slots * 15;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m} Min.`;
+      if (m === 0) return `${h} Std.`;
+      return `${h} Std. ${String(m).padStart(2, '0')} Min.`;
+    }
+
+    function slotStyle(val, sig) {
+      if (sig === -1) return { bg: '#991b1b', label: 'Netzengpass', text: '#dc2626' };
+      if (sig === 2 && val !== null && val >= 80) return { bg: '#047857', label: 'Top-Grün', text: '#047857' };
+      if (sig === 2) return { bg: '#10b981', label: 'Grün', text: '#059669' };
+      if (sig === 1) return { bg: '#f59e0b', label: 'Gelb', text: '#d97706' };
+      if (sig === 0) return { bg: '#e11d48', label: 'Rot', text: '#e11d48' };
+      if (val !== null && val >= 70) return { bg: '#10b981', label: 'Hoch', text: '#059669' };
+      if (val !== null && val >= 50) return { bg: '#f59e0b', label: 'Mittel', text: '#d97706' };
+      if (val !== null) return { bg: '#e11d48', label: 'Niedrig', text: '#e11d48' };
+      return { bg: '#94a3b8', label: 'k. A.', text: '#64748b' };
+    }
+
+    function findBestWindow(startBound, endBound, len, goal) {
+      let best = null;
+      const maxStart = Math.max(startBound, endBound - len + 1);
+      for (let i = startBound; i <= maxStart; i++) {
+        if (i + len > combinedSlots.length) break;
+        const sub = combinedSlots.slice(i, i + len);
+        const renVals = sub.map((x) => x[0]).filter((v) => v !== null);
+        if (renVals.length < Math.ceil(len * 0.75)) continue;
+        const priceVals = sub.map((x) => x[2]).filter((v) => v !== null);
+        if (goal === 'price' && priceVals.length < Math.ceil(len * 0.75)) continue;
+
+        const avgRen = renVals.reduce((a, b) => a + b, 0) / renVals.length;
+        const avgPrice = priceVals.length ? priceVals.reduce((a, b) => a + b, 0) / priceVals.length : null;
+        const hasCong = sub.some((x) => x[1] === -1);
+
+        let score;
+        if (goal === 'eco') score = avgRen - (hasCong ? 100 : 0);
+        else if (goal === 'price') score = -avgPrice - (hasCong ? 100 : 0);
+        else score = (avgRen * 1.15 - (avgPrice !== null ? avgPrice * 1.4 : 0)) - (hasCong ? 100 : 0);
+
+        if (!best || score > best.score) {
+          best = { startIdx: i, endIdx: i + len - 1, avgRen, avgPrice, score };
+        }
+      }
+      return best;
+    }
+
+    function renderHeroAndKpis() {
+      const cur = combinedSlots[nowIdx] || [null, null, null];
+      const curRen = cur[0];
+      const curSig = cur[1];
+      const curPrice = cur[2];
+      const st = slotStyle(curRen, curSig);
+      const startTime = idxToTime(nowIdx);
+      const endTime = idxToTime((nowIdx + 1) % 96);
+
+      document.getElementById('header-plz-badge').textContent = payload.postal_code ? `PLZ ${payload.postal_code}` : 'Deutschland';
+      document.getElementById('header-sync-text').innerHTML = `Stand: ${payload.updated_at_label} &bull; st&uuml;ndlich`;
+      document.getElementById('details-sync-badge').textContent = payload.updated_at_label;
+      document.getElementById('timer-now-lbl').textContent = `${idxToDayLabel(nowIdx)} ${startTime} Uhr`;
+
+      const heroCard = document.getElementById('live-hero-card');
+      heroCard.className = 'hero-card' + (curSig === 0 || curSig === -1 ? ' red' : (curSig === 1 ? ' amber' : ''));
+
+      document.getElementById('hero-slot-range').textContent = `● GERADE JETZT (${startTime} – ${endTime} Uhr)`;
+      document.getElementById('hero-ampel-pill').textContent = `Ampel ${st.label}`;
+      document.getElementById('hero-ren-value').textContent = curRen !== null ? `${fmtDe(curRen)} %` : '– %';
+      document.getElementById('hero-price-value').textContent = curPrice !== null ? `${fmtDe(curPrice)} ct` : '– ct';
+
+      const maxAvail = payload.tomorrow.has_green ? combinedSlots.length - 1 : 95;
+      const endHorizon = Math.min(maxAvail, nowIdx + 95);
+      const now2h = findBestWindow(nowIdx, nowIdx, 8, 'eco');
+      const bestEco2h = findBestWindow(nowIdx, endHorizon, 8, 'eco');
+      const bestPrice2h = findBestWindow(nowIdx, endHorizon, 8, 'price');
+
+      const adviceBox = document.getElementById('hero-advice-box');
+      if (now2h && bestEco2h && (now2h.avgRen >= bestEco2h.avgRen - 2.0 || curSig === 2)) {
+        const pNote = now2h.avgPrice !== null ? ` bei Ø ${fmtDe(now2h.avgPrice)} ct/kWh` : '';
+        adviceBox.innerHTML = `✅ <strong>Jetzt ideal zum Starten:</strong> Im laufenden 2-Std.-Fenster Ø <strong>${fmtDe(now2h.avgRen)} % Öko</strong>${pNote}.`;
+      } else if (bestEco2h) {
+        const refRen = now2h ? now2h.avgRen : (curRen || 0);
+        const diffRen = bestEco2h.avgRen - refRen;
+        const startStr = `${idxToDayLabel(bestEco2h.startIdx)} ${idxToTime(bestEco2h.startIdx)} Uhr`;
+        adviceBox.innerHTML = `⏳ <strong>Besser etwas warten:</strong> Ab <strong>${startStr}</strong> wird es mit Ø <strong>${fmtDe(bestEco2h.avgRen)} %</strong> deutlich grüner (+${fmtDe(diffRen)} % Öko).`;
+      } else {
+        adviceBox.innerHTML = 'Aktuelle 15-Minuten-Werte geladen.';
+      }
+
+      if (bestEco2h) {
+        document.getElementById('kpi-best-eco-time').textContent = `${idxToDayLabel(bestEco2h.startIdx)} ${idxToTime(bestEco2h.startIdx)}–${idxToTime((bestEco2h.endIdx + 1) % 96)}`;
+        const pSub = bestEco2h.avgPrice !== null ? ` • ${fmtDe(bestEco2h.avgPrice)} ct` : '';
+        document.getElementById('kpi-best-eco-sub').textContent = `Ø ${fmtDe(bestEco2h.avgRen)} %${pSub}`;
+      }
+      if (bestPrice2h && bestPrice2h.avgPrice !== null) {
+        document.getElementById('kpi-best-price-time').textContent = `${idxToDayLabel(bestPrice2h.startIdx)} ${idxToTime(bestPrice2h.startIdx)}–${idxToTime((bestPrice2h.endIdx + 1) % 96)}`;
+        document.getElementById('kpi-best-price-sub').textContent = `Ø ${fmtDe(bestPrice2h.avgPrice)} ct • ${fmtDe(bestPrice2h.avgRen)} %`;
+      } else {
+        document.getElementById('kpi-best-price-time').textContent = 'Ab ca. 13 Uhr';
+        document.getElementById('kpi-best-price-sub').textContent = 'Preise folgen';
+      }
+    }
+
+    function renderNowChart() {
+      const chartArea = document.getElementById('chart-active-area');
+      const emptyArea = document.getElementById('chart-empty-area');
+
+      if (chartRange === 'tomorrow' && !payload.tomorrow.has_green) {
+        chartArea.classList.add('hidden');
+        emptyArea.classList.remove('hidden');
+        document.getElementById('app-price-svg').innerHTML = '';
+        document.getElementById('inspect-left').textContent = 'Morgen-Daten ab ca. 13:00 Uhr';
+        document.getElementById('inspect-right').textContent = '';
+        return;
+      }
+
+      chartArea.classList.remove('hidden');
+      emptyArea.classList.add('hidden');
+
+      let startHourAbs, numHours;
+      if (chartRange === 'now24') {
+        startHourAbs = Math.floor(nowIdx / 4);
+        numHours = payload.tomorrow.has_green ? 24 : Math.max(1, 24 - startHourAbs);
+      } else if (chartRange === 'today') {
+        startHourAbs = 0;
+        numHours = 24;
+      } else {
+        startHourAbs = 24;
+        numHours = 24;
+      }
+
+      const hours = [];
+      for (let offset = 0; offset < numHours; offset++) {
+        const absH = startHourAbs + offset;
+        if (absH * 4 + 3 >= combinedSlots.length) break;
+        const slots = [];
+        for (let q = 0; q < 4; q++) {
+          const gi = absH * 4 + q;
+          const row = combinedSlots[gi];
+          slots.push({ gi, ren: row[0], sig: row[1], price: row[2] });
+        }
+        if (slots.every((s) => s.ren === null)) continue;
+        hours.push({ absH, dayOff: absH < 24 ? 0 : 1, hNum: absH % 24, slots });
+      }
+
+      if (!hours.length) {
+        chartArea.classList.add('hidden');
+        emptyArea.classList.remove('hidden');
+        return;
+      }
+
+      const allVals = hours.flatMap((h) => h.slots.map((s) => s.ren)).filter((v) => v !== null);
+      const allPrices = hours.flatMap((h) => h.slots.map((s) => s.price)).filter((v) => v !== null);
+      const hasPrices = allPrices.length >= 2;
+      const peakRen = Math.max(...allVals);
+      const minRen = Math.min(...allVals);
+
+      const xMax = Math.max(10, Math.ceil(Math.max(peakRen, 1) / 10) * 10);
+      const ticks = [];
+      for (let t = 10; t <= xMax; t += 10) ticks.push(t);
+      const stepPct = 100.0 / ticks.length;
+      const tickLbl = (t) => {
+        if (ticks.length <= 5) return `${t}%`;
+        if (t === xMax) return `${t}%`;
+        if (t === xMax - 10) return '';
+        return t % 20 === 0 ? `${t}%` : '';
+      };
+
+      let topHtml = `<td style="width:${stepPct.toFixed(4)}%;padding:0;border-right:1px solid var(--border-strong);vertical-align:middle;"><table style="width:100%;border-collapse:collapse;"><tr><td style="padding:0 0 0 2px;text-align:left;font-size:9px;font-weight:800;color:var(--text-muted);">0%</td><td style="padding:0 3px 0 0;text-align:right;font-size:9px;font-weight:800;color:var(--text-muted);">${tickLbl(ticks[0])}</td></tr></table></td>`;
+      ticks.slice(1).forEach((t) => {
+        const hi = t === xMax;
+        topHtml += `<td style="width:${stepPct.toFixed(4)}%;padding:0 3px 0 0;text-align:right;border-right:${hi ? '1.5px solid #34d399' : '1px solid var(--border-strong)'};font-size:9px;font-weight:800;color:${hi ? 'var(--accent)' : 'var(--text-muted)'};vertical-align:middle;">${tickLbl(t)}</td>`;
+      });
+      document.getElementById('app-top-axis').innerHTML = topHtml;
+
+      let pAxisMin = 0;
+      let pAxisMax = 40;
+      if (hasPrices) {
+        const minP = Math.min(...allPrices);
+        const maxP = Math.max(...allPrices);
+        pAxisMin = minP < 0 ? Math.floor(minP / 10) * 10 : 0;
+        pAxisMax = Math.max(10, Math.ceil(Math.max(maxP, 1) / 10) * 10);
+        if (pAxisMax <= pAxisMin) pAxisMax = pAxisMin + 10;
+        const pSpan = pAxisMax - pAxisMin;
+        const pStep = pSpan <= 25 ? 5 : (pSpan <= 80 ? 10 : 20);
+        const pTicks = [];
+        for (let t = pAxisMin + pStep; t <= pAxisMax; t += pStep) pTicks.push(t);
+        const pStepPct = 100.0 / pTicks.length;
+
+        let botHtml = `<td style="width:${pStepPct.toFixed(4)}%;padding:0;border-right:1px dashed var(--border-strong);vertical-align:middle;"><table style="width:100%;border-collapse:collapse;"><tr><td style="padding:0 0 0 2px;text-align:left;font-size:8.5px;font-weight:700;color:var(--text-muted);">${pAxisMin}ct</td><td style="padding:0 3px 0 0;text-align:right;font-size:8.5px;font-weight:700;color:var(--text-muted);">${pTicks[0]}ct</td></tr></table></td>`;
+        pTicks.slice(1).forEach((t) => {
+          botHtml += `<td style="width:${pStepPct.toFixed(4)}%;padding:0 3px 0 0;text-align:right;border-right:1px dashed var(--border-strong);font-size:8.5px;font-weight:700;color:var(--text-muted);vertical-align:middle;">${t}ct</td>`;
+        });
+        document.getElementById('app-bottom-axis').innerHTML = botHtml;
+        document.getElementById('app-price-caption').innerHTML = showCurve
+          ? `─── Preiskurve EPEX Spot (ct/kWh &bull; ${fmtDe(minP)}–${fmtDe(maxP)} ct)`
+          : 'Preiskurve ausgeblendet';
+        document.getElementById('app-bottom-axis-wrap').style.opacity = showCurve ? '1' : '0.35';
+      } else {
+        document.getElementById('app-bottom-axis').innerHTML = topHtml;
+        document.getElementById('app-price-caption').textContent = 'Ökostrom-Anteil (%) • Keine Preisdaten im Zeitraum';
+        document.getElementById('app-bottom-axis-wrap').style.opacity = '0.8';
+      }
+
+      let rowsHtml = '';
+      const curHourAbs = Math.floor(nowIdx / 4);
+      hours.forEach((hObj, idx) => {
+        if (chartRange === 'now24' && idx > 0 && hObj.hNum === 0) {
+          rowsHtml += `<tr><td colspan="3" style="padding:4px 6px;background:var(--accent-soft);border-top:1.5px solid var(--accent);border-bottom:1px solid var(--accent-border);font-size:9px;font-weight:800;letter-spacing:0.04em;color:var(--accent-text);text-transform:uppercase;">🌅 ${payload.tomorrow.short_label} (ab 00:00 Uhr)</td></tr>`;
+        }
+
+        const validR = hObj.slots.map((s) => s.ren).filter((v) => v !== null);
+        const avg = validR.reduce((a, b) => a + b, 0) / validR.length;
+        const maxQ = Math.max(...validR);
+        const minQ = Math.min(...validR);
+        const hGreen = hObj.slots.filter((s) => s.sig === 2).length;
+        const hCong = hObj.slots.filter((s) => s.sig === -1).length;
+        const isNowHour = hObj.absH === curHourAbs;
+        const isPeakH = maxQ === peakRen;
+        const isMinH = minQ === minRen;
+
+        let rowBg = '';
+        let hrCol = hObj.hNum % 3 === 0 ? 'var(--text)' : 'var(--text-muted)';
+        let hrWeight = hObj.hNum % 3 === 0 ? '800' : '700';
+        let rightCol = 'var(--text-muted)';
+        let rightTxt = `${Math.round(avg)}%`;
+
+        if (hCong > 0) {
+          rowBg = 'background-color:rgba(220,38,38,0.12);';
+          rightCol = '#dc2626';
+          rightTxt = `⚠${Math.round(avg)}%`;
+        } else if (isNowHour) {
+          rowBg = 'background-color:var(--accent-soft);';
+          hrCol = 'var(--accent)';
+          hrWeight = '800';
+          rightCol = 'var(--accent)';
+        } else if (isPeakH) {
+          rowBg = 'background-color:var(--accent-soft);';
+          rightCol = 'var(--accent)';
+          rightTxt = `★${Math.round(maxQ)}%`;
+        } else if (isMinH) {
+          rowBg = 'background-color:rgba(225,29,72,0.11);';
+          rightCol = '#fb7185';
+          rightTxt = `▼${Math.round(minQ)}%`;
+        } else if (hGreen >= 3) {
+          rowBg = 'background-color:rgba(16,185,129,0.07);';
+          rightCol = 'var(--accent)';
+        }
+
+        let barsHtml = '';
+        hObj.slots.forEach((s, q) => {
+          const st = slotStyle(s.ren, s.sig);
+          const pct = s.ren !== null ? Math.max(2, Math.min(100, (s.ren / xMax) * 100)) : 0;
+          const rad = q === 0 ? '0 3px 0 0' : (q === 3 ? '0 0 3px 0' : '0');
+          const isNowSlot = s.gi === nowIdx;
+          const nowRing = isNowSlot ? 'box-shadow:0 0 0 1.5px var(--text);' : '';
+          const priceAttr = s.price !== null ? s.price.toFixed(2) : '';
+          barsHtml += `<div class="q-bar" data-day-group="${hObj.dayOff}" data-price="${priceAttr}" data-gi="${s.gi}" style="width:${pct.toFixed(1)}%;height:6px;display:block;background-color:${st.bg};border-radius:${rad};${nowRing}"></div>`;
+        });
+
+        const hStr = String(hObj.hNum).padStart(2, '0');
+        const timeLbl = isNowHour ? `▶ ${hStr}:00` : `${hStr}:00`;
+        rowsHtml += `
+          <tr>
+            <td style="width:42px;height:28px;padding:0 5px 0 0;text-align:right;vertical-align:middle;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;color:${hrCol};font-weight:${hrWeight};${rowBg}">${timeLbl}</td>
+            <td style="height:28px;padding:2px 0 2px 0;vertical-align:middle;border-left:1.5px solid #94a3b8;${rowBg}background-image:linear-gradient(to left,var(--grid-line) 0,var(--grid-line) 1px,transparent 1px);background-size:${stepPct.toFixed(6)}% 100%;background-repeat:repeat-x;">
+              ${barsHtml}
+            </td>
+            <td style="width:38px;height:28px;padding:0 0 0 5px;text-align:right;vertical-align:middle;font-size:10px;font-weight:700;color:${rightCol};white-space:nowrap;font-variant-numeric:tabular-nums;${rowBg}">${rightTxt}</td>
+          </tr>`;
+      });
+
+      document.getElementById('app-chart-body').innerHTML = rowsHtml;
+
+      const cur = combinedSlots[nowIdx] || [null, null, null];
+      const curSt = slotStyle(cur[0], cur[1]);
+      document.getElementById('inspect-left').textContent = `Jetzt ${idxToTime(nowIdx)}: ${fmtDe(cur[0])} % (${curSt.label})`;
+      document.getElementById('inspect-right').textContent = cur[2] !== null ? `${fmtDe(cur[2])} ct` : '';
+
+      document.querySelectorAll('#app-chart-body .q-bar').forEach((el) => {
+        const inspect = () => {
+          const gi = parseInt(el.getAttribute('data-gi'), 10);
+          const d = combinedSlots[gi];
+          const st = slotStyle(d[0], d[1]);
+          document.getElementById('inspect-left').innerHTML = `${idxToDayLabel(gi)} ${idxToTime(gi)}: <strong>${fmtDe(d[0])} %</strong> (<span style="color:${st.text};">${st.label}</span>)`;
+          document.getElementById('inspect-right').textContent = d[2] !== null ? `${fmtDe(d[2])} ct/kWh` : '–';
+        };
+        el.addEventListener('mouseenter', inspect);
+        el.addEventListener('click', inspect);
+      });
+
+      scheduleAppCurve(hasPrices ? pAxisMin : null, hasPrices ? pAxisMax : null);
+    }
+
+    let lastPMin = 0;
+    function scheduleAppCurve(pMin = lastPMin, pMax = lastPMax) {
+      lastPMin = pMin;
+      lastPMax = pMax;
+      requestAnimationFrame(() => requestAnimationFrame(() => drawAppCurve(pMin, pMax)));
+    }
+
+    function drawAppCurve(pMin, pMax) {
+      const svg = document.getElementById('app-price-svg');
+      const wrap = document.getElementById('app-chart-wrap');
+      const plotRef = document.getElementById('app-plot-ref');
+      svg.innerHTML = '';
+      if (!showCurve || pMin === null || pMax === null || !wrap || !plotRef || currentTab !== 'now') return;
+
+      const wrapRect = wrap.getBoundingClientRect();
+      const plotRect = plotRef.getBoundingClientRect();
+      if (wrapRect.width <= 0 || plotRect.width <= 0) return;
+
+      const plotLeft = plotRect.left - wrapRect.left + 1.5;
+      const plotWidth = plotRect.width - 1.5;
+      const span = pMax - pMin;
+      svg.setAttribute('viewBox', `0 0 ${wrapRect.width.toFixed(1)} ${wrapRect.height.toFixed(1)}`);
+
+      const bars = Array.from(document.querySelectorAll('#app-chart-body .q-bar'));
+      const groups = new Map();
+      let minPt = null;
+      let maxPt = null;
+
+      bars.forEach((el) => {
+        const pStr = el.getAttribute('data-price');
+        if (!pStr) return;
+        const p = parseFloat(pStr);
+        const r = el.getBoundingClientRect();
+        const grp = el.getAttribute('data-day-group');
+        const x = plotLeft + ((p - pMin) / span) * plotWidth;
+        const y = r.top + r.height / 2 - wrapRect.top;
+        const pt = { x, y, p };
+        if (!groups.has(grp)) groups.set(grp, []);
+        groups.get(grp).push(pt);
+        if (!minPt || p < minPt.p) minPt = pt;
+        if (!maxPt || p > maxPt.p) maxPt = pt;
+      });
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const lineCol = getComputedStyle(document.documentElement).getPropertyValue('--curve-col').trim() || '#1e293b';
+      const haloCol = getComputedStyle(document.documentElement).getPropertyValue('--curve-halo').trim() || '#ffffff';
+
+      if (pMin < 0 && bars.length > 0) {
+        const zeroX = plotLeft + ((0 - pMin) / span) * plotWidth;
+        const topY = bars[0].getBoundingClientRect().top - wrapRect.top;
+        const botY = bars[bars.length - 1].getBoundingClientRect().bottom - wrapRect.top;
+        const zLine = document.createElementNS(ns, 'line');
+        zLine.setAttribute('x1', zeroX.toFixed(1));
+        zLine.setAttribute('x2', zeroX.toFixed(1));
+        zLine.setAttribute('y1', topY.toFixed(1));
+        zLine.setAttribute('y2', botY.toFixed(1));
+        zLine.setAttribute('stroke', '#64748b');
+        zLine.setAttribute('stroke-width', '1');
+        zLine.setAttribute('stroke-dasharray', '2,2');
+        zLine.setAttribute('stroke-opacity', '0.45');
+        svg.appendChild(zLine);
+      }
+
+      groups.forEach((pts) => {
+        if (pts.length < 2) return;
+        const str = pts.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+
+        const halo = document.createElementNS(ns, 'polyline');
+        halo.setAttribute('points', str);
+        halo.setAttribute('fill', 'none');
+        halo.setAttribute('stroke', haloCol);
+        halo.setAttribute('stroke-width', '3.5');
+        halo.setAttribute('stroke-opacity', '0.40');
+        halo.setAttribute('stroke-linecap', 'round');
+        halo.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(halo);
+
+        const line = document.createElementNS(ns, 'polyline');
+        line.setAttribute('points', str);
+        line.setAttribute('fill', 'none');
+        line.setAttribute('stroke', lineCol);
+        line.setAttribute('stroke-width', '2');
+        line.setAttribute('stroke-opacity', '0.45');
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(line);
+      });
+
+      [
+        { pt: minPt, lbl: minPt ? `Tief ${fmtDe(minPt.p)} ct` : '' },
+        { pt: maxPt, lbl: maxPt ? `Spitze ${fmtDe(maxPt.p)} ct` : '' }
+      ].forEach(({ pt, lbl }) => {
+        if (!pt) return;
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', pt.x.toFixed(1));
+        dot.setAttribute('cy', pt.y.toFixed(1));
+        dot.setAttribute('r', '2.9');
+        dot.setAttribute('fill', lineCol);
+        dot.setAttribute('fill-opacity', '0.72');
+        dot.setAttribute('stroke', haloCol);
+        dot.setAttribute('stroke-width', '1.3');
+        svg.appendChild(dot);
+
+        const norm = (pt.x - plotLeft) / plotWidth;
+        const goLeft = norm > 0.50;
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', (pt.x + (goLeft ? -6 : 6)).toFixed(1));
+        txt.setAttribute('y', (pt.y + 3).toFixed(1));
+        txt.setAttribute('text-anchor', goLeft ? 'end' : 'start');
+        txt.setAttribute('font-size', '8.5');
+        txt.setAttribute('font-weight', '800');
+        txt.setAttribute('fill', lineCol);
+        txt.setAttribute('fill-opacity', '0.80');
+        txt.textContent = lbl;
+        svg.appendChild(txt);
+      });
+    }
+
+    function renderTimerTab() {
+      if (!combinedSlots.length) return;
+      const maxAvail = payload.tomorrow.has_green ? combinedSlots.length - 1 : 95;
+      let endBound = Math.min(maxAvail, nowIdx + 95);
+      if (timerHorizon === 'morning8') endBound = Math.min(endBound, nowIdx < 96 ? 127 : maxAvail);
+      else if (timerHorizon === 'today') endBound = Math.min(endBound, nowIdx < 96 ? 95 : maxAvail);
+
+      const safeLen = Math.min(timerSlots, Math.max(1, endBound - nowIdx + 1));
+      const best = findBestWindow(nowIdx, endBound, safeLen, timerGoal);
+      const nowWin = findBestWindow(nowIdx, nowIdx, safeLen, 'eco');
+      if (!best) return;
+
+      const delaySlots = best.startIdx - nowIdx;
+      document.getElementById('timer-countdown-pill').textContent = delaySlots === 0 ? 'Sofort starten!' : `in ${fmtDuration(delaySlots)}`;
+      document.getElementById('timer-result-window').textContent = `${idxToDayLabel(best.startIdx)} ${idxToTime(best.startIdx)} – ${idxToEndInfo(best.endIdx)} Uhr`;
+      const pTxt = best.avgPrice !== null ? ` • Ø ${fmtDe(best.avgPrice)} ct/kWh` : '';
+      document.getElementById('timer-result-metrics').textContent = `Ø ${fmtDe(best.avgRen)} % Ökostrom${pTxt}`;
+
+      if (delaySlots === 0) {
+        document.getElementById('timer-delta-box').innerHTML = '✅ <strong>Jetzt ist bereits der beste Zeitpunkt</strong> im gewählten Zeitraum!';
+      } else if (nowWin) {
+        const dRen = best.avgRen - nowWin.avgRen;
+        const renStr = `${dRen >= 0 ? '+' : ''}${fmtDe(dRen)} % Öko`;
+        let pStr = '';
+        if (best.avgPrice !== null && nowWin.avgPrice !== null) {
+          const dPrice = best.avgPrice - nowWin.avgPrice;
+          pStr = ` &bull; <strong>${dPrice <= 0 ? '' : '+'}${fmtDe(dPrice)} ct/kWh</strong>`;
+        }
+        document.getElementById('timer-delta-box').innerHTML = `💡 Gegenüber sofortigem Start: <strong>${renStr}</strong>${pStr}`;
+      }
+
+      let stripHtml = '';
+      const stripCount = Math.min(96, maxAvail - nowIdx + 1);
+      for (let i = 0; i < stripCount; i++) {
+        const gi = nowIdx + i;
+        const row = combinedSlots[gi];
+        const inChoice = gi >= best.startIdx && gi <= best.endIdx;
+        const st = slotStyle(row[0], row[1]);
+        const op = inChoice ? '1' : '0.32';
+        const border = inChoice ? 'border-top:2.5px solid #ffffff;border-bottom:2.5px solid #ffffff;' : '';
+        stripHtml += `<div title="${idxToDayLabel(gi)} ${idxToTime(gi)}" style="flex:1;background-color:${st.bg};opacity:${op};${border}"></div>`;
+      }
+      document.getElementById('timer-mini-strip').innerHTML = stripHtml;
+    }
+
+    function renderDetailsTab() {
+      if (!combinedSlots.length) return;
+      const greenWins = [];
+      let sIdx = null;
+      combinedSlots.forEach((d, idx) => {
+        if (d[1] === 2 && sIdx === null) sIdx = idx;
+        else if (d[1] !== 2 && sIdx !== null) {
+          if (idx - sIdx >= 2) greenWins.push([sIdx, idx - 1]);
+          sIdx = null;
+        }
+      });
+      if (sIdx !== null && combinedSlots.length - sIdx >= 2) greenWins.push([sIdx, combinedSlots.length - 1]);
+
+      const redWins = [];
+      let rIdx = null;
+      combinedSlots.forEach((d, idx) => {
+        if (d[1] === 0 && rIdx === null) rIdx = idx;
+        else if (d[1] !== 0 && rIdx !== null) {
+          if (idx - rIdx >= 4) redWins.push([rIdx, idx - 1]);
+          rIdx = null;
+        }
+      });
+      if (rIdx !== null && combinedSlots.length - rIdx >= 4) redWins.push([rIdx, combinedSlots.length - 1]);
+
+      const congCount = combinedSlots.filter((d) => d[1] === -1).length;
+      let html = '';
+
+      if (!greenWins.length) {
+        html += `<div class="detail-item"><div><strong>Keine durchgängig grünen Ampel-Blöcke</strong><div style="font-size:10.5px;color:var(--text-muted);">Nutze die gelben Spitzenfenster in „Jetzt“</div></div><span class="badge-soft">Gelb</span></div>`;
+      } else {
+        greenWins.forEach(([a, b]) => {
+          const sub = combinedSlots.slice(a, b + 1);
+          const avgR = sub.reduce((acc, x) => acc + (x[0] || 0), 0) / sub.length;
+          const pVals = sub.map((x) => x[2]).filter((v) => v !== null);
+          const pTxt = pVals.length ? ` • Ø ${fmtDe(pVals.reduce((x, y) => x + y, 0) / pVals.length)} ct` : '';
+          html += `
+            <div class="detail-item">
+              <div>
+                <strong style="color:var(--accent);">🟢 ${idxToDayLabel(a)} ${idxToTime(a)} – ${idxToEndInfo(b)} Uhr</strong>
+                <div style="font-size:10.5px;color:var(--text-muted);">Dauer ${fmtDuration(b - a + 1)}${pTxt}</div>
+              </div>
+              <span class="badge-soft tabular">Ø ${fmtDe(avgR)} %</span>
+            </div>`;
+        });
+      }
+
+      redWins.forEach(([a, b]) => {
+        const sub = combinedSlots.slice(a, b + 1);
+        const avgR = sub.reduce((acc, x) => acc + (x[0] || 0), 0) / sub.length;
+        html += `
+          <div class="detail-item">
+            <div>
+              <strong style="color:#e11d48;">🔴 Meiden: ${idxToDayLabel(a)} ${idxToTime(a)} – ${idxToEndInfo(b)}</strong>
+              <div style="font-size:10.5px;color:var(--text-muted);">Fossil-Phase (${fmtDuration(b - a + 1)})</div>
+            </div>
+            <span class="badge-red tabular">Ø ${fmtDe(avgR)} %</span>
+          </div>`;
+      });
+
+      html += `
+        <div class="detail-item">
+          <div>
+            <strong>🛡️ Lokaler Netzstatus (${payload.postal_code ? 'PLZ ' + payload.postal_code : 'DE'})</strong>
+            <div style="font-size:10.5px;color:var(--text-muted);">${congCount > 0 ? congCount + '× lokaler Netzengpass (Signal -1)' : 'Kein Netzengpass gemeldet (0× Signal -1)'}</div>
+          </div>
+          <span class="${congCount > 0 ? 'badge-red' : 'badge-soft'}">${congCount > 0 ? 'Engpass' : 'Frei'}</span>
+        </div>`;
+
+      document.getElementById('details-windows-list').innerHTML = html;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['now', 'timer', 'details'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (tab === 'now') renderNowChart();
+      else if (tab === 'timer') renderTimerTab();
+      else renderDetailsTab();
+    }
+
+    function setChartRange(range) {
+      chartRange = range;
+      ['now24', 'today', 'tomorrow'].forEach((r) => {
+        document.getElementById(`seg-${r}`).classList.toggle('active', r === range);
+      });
+      renderNowChart();
+    }
+
+    function toggleCurve() {
+      showCurve = !showCurve;
+      const btn = document.getElementById('btn-toggle-curve');
+      btn.textContent = showCurve ? 'Preiskurve: An' : 'Preiskurve: Aus';
+      btn.style.opacity = showCurve ? '1' : '0.6';
+      renderNowChart();
+    }
+
+    function selectAppliance(key, hoursVal) {
+      timerSlots = Math.round(hoursVal * 4);
+      document.getElementById('timer-dur-slider').value = String(timerSlots);
+      document.getElementById('timer-dur-label').textContent = fmtDuration(timerSlots);
+      ['dish', 'wash', 'dry', 'ev'].forEach((k) => {
+        document.getElementById(`app-${k}`).classList.toggle('active', k === key);
+      });
+      renderTimerTab();
+    }
+
+    function updateTimerDuration(slots) {
+      timerSlots = slots;
+      document.getElementById('timer-dur-label').textContent = fmtDuration(slots);
+      renderTimerTab();
+    }
+
+    function setTimerGoal(goal) {
+      timerGoal = goal;
+      ['eco', 'mix', 'price'].forEach((g) => {
+        document.getElementById(`opt-${g}`).classList.toggle('active', g === goal);
+      });
+      renderTimerTab();
+    }
+
+    function setTimerHorizon(hor) {
+      timerHorizon = hor;
+      const map = { '24h': 'hor-24', 'morning8': 'hor-morning', 'today': 'hor-today' };
+      Object.entries(map).forEach(([k, id]) => {
+        document.getElementById(id).classList.toggle('active', k === hor);
+      });
+      renderTimerTab();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('status-toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    async function loadData(manual = false) {
+      const icon = document.getElementById('refresh-icon');
+      icon.classList.add('spinning');
+      try {
+        const resp = await fetch(`./data/latest.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        payload = json;
+        combinedSlots = [...json.today.slots, ...json.tomorrow.slots];
+        lastLoadedAtMs = Date.now();
+        computeNowIndex();
+        renderHeroAndKpis();
+        renderNowChart();
+        renderTimerTab();
+        renderDetailsTab();
+        if (manual) showToast(`✓ Aktualisiert (${json.updated_time_short} Uhr)`);
+      } catch (err) {
+        document.getElementById('header-sync-text').textContent = 'Offline / Ladefehler';
+        if (manual) showToast('⚠ Konnte neue Daten gerade nicht laden');
+      } finally {
+        icon.classList.remove('spinning');
+      }
+    }
+
+    initTheme();
+    loadData(false);
+
+    window.addEventListener('resize', () => scheduleAppCurve());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        computeNowIndex();
+        renderHeroAndKpis();
+        if (currentTab === 'now') renderNowChart();
+        if (Date.now() - lastLoadedAtMs > 5 * 60 * 1000) loadData(false);
+      }
+    });
+    setInterval(() => {
+      if (!payload) return;
+      const prev = nowIdx;
+      computeNowIndex();
+      if (nowIdx !== prev) {
+        renderHeroAndKpis();
+        if (currentTab === 'now') renderNowChart();
+        if (currentTab === 'timer') renderTimerTab();
+      }
+    }, 60 * 1000);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

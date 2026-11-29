@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065f46" />
+      <stop offset="55%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+    <radialGradient id="glow" cx="30%" cy="22%" r="70%">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#065f46" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect width="512" height="512" fill="url(#glow)" />
+  <!-- Stylized Green Energy Leaf -->
+  <path d="M138 358 C122 252, 186 156, 378 122 C368 290, 294 374, 186 368 C168 367, 152 363, 138 358 Z"
+        fill="#ffffff" fill-opacity="0.22" />
+  <path d="M148 354 C142 260, 198 172, 368 134 C354 278, 286 354, 190 354 Z"
+        fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92" />
+  <!-- Crisp Centered Lightning Bolt -->
+  <path d="M286 146 L204 268 L258 268 L230 374 L322 242 L266 242 Z"
+        fill="#ffffff" stroke="#065f46" stroke-width="6" stroke-linejoin="round" />
+</svg>

@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""
+Hourly Data Updater for the Grünstrom Monitor iPhone PWA.
+Uses Python standard library only: fetches Fraunhofer ISE 15-minute renewable share
+(/ren_share_forecast), Strom-Ampel (/signal with postal_code), and EPEX Spot prices
+(/price and /v2/price_next_day) from Energy-Charts API and writes data/latest.json.
+"""
+
+import os
+import json
+import urllib.request
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+API_BASE = "https://api.energy-charts.info"
+COUNTRY = os.getenv("COUNTRY", "de")
+POSTAL_CODE = os.getenv("POSTAL_CODE", "20253")
+BIDDING_ZONE = os.getenv("BIDDING_ZONE", "DE-LU")
+OUTPUT_PATH = os.getenv("OUTPUT_PATH", "data/latest.json")
+BERLIN_TZ = ZoneInfo("Europe/Berlin")
+
+GERMAN_WEEKDAYS = [
+    "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"
+]
+GERMAN_WEEKDAYS_SHORT = ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."]
+GERMAN_MONTHS = [
+    "", "Januar", "Februar", "März", "April", "Mai", "Juni",
+    "Juli", "August", "September", "Oktober", "November", "Dezember"
+]
+
+
+def _format_german_date(d) -> str:
+    return f"{GERMAN_WEEKDAYS[d.weekday()]}, {d.day}. {GERMAN_MONTHS[d.month]} {d.year}"
+
+
+def _format_german_short(d) -> str:
+    return f"{GERMAN_WEEKDAYS_SHORT[d.weekday()]} {d.day:02d}.{d.month:02d}."
+
+
+def _fetch_json(url: str, headers: dict) -> dict:
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _fetch_all_sources(country: str, postal_code: str, bzn: str) -> tuple[dict, dict, dict, bool]:
+    headers = {"User-Agent": "Gruenstrom-PWA-Updater/1.0"}
+    pc = (postal_code or "").strip()
+    postal_code_applied = False
+
+    # 1. Strom-Ampel (/signal)
+    sig_raw = None
+    if pc:
+        try:
+            cand = _fetch_json(f"{API_BASE}/signal?country={country}&postal_code={pc}", headers)
+            if cand.get("unix_seconds") and cand.get("signal"):
+                sig_raw = cand
+                postal_code_applied = True
+        except Exception as e:
+            print(f"[Warn] /signal mit PLZ {pc} fehlgeschlagen ({e}), Fallback auf country={country}...")
+
+    if sig_raw is None:
+        try:
+            sig_raw = _fetch_json(f"{API_BASE}/signal?country={country}", headers)
+        except Exception as e:
+            print(f"[Warn] /signal nicht abrufbar ({e}).")
+
+    sig_by_slot = {}
+    if sig_raw:
+        sig_ts = sig_raw.get("unix_seconds", [])
+        sig_shares = sig_raw.get("share", [])
+        sig_vals = sig_raw.get("signal", [])
+        for idx, ts in enumerate(sig_ts):
+            if ts is None:
+                continue
+            dt = datetime.fromtimestamp(int(ts), tz=BERLIN_TZ)
+            key = (dt.date(), dt.hour, dt.minute // 15)
+            share_val = float(sig_shares[idx]) if idx < len(sig_shares) and sig_shares[idx] is not None else None
+            sig_val = int(sig_vals[idx]) if idx < len(sig_vals) and sig_vals[idx] is not None else None
+            if share_val is not None or sig_val is not None:
+                sig_by_slot[key] = (share_val, sig_val)
+
+    # 2. Renewable share forecast (/ren_share_forecast)
+    fc_by_slot = {}
+    try:
+        fc_raw = _fetch_json(f"{API_BASE}/ren_share_forecast?country={country}", headers)
+        for ts, val in zip(fc_raw.get("unix_seconds", []), fc_raw.get("ren_share", [])):
+            if ts is None or val is None:
+                continue
+            dt = datetime.fromtimestamp(int(ts), tz=BERLIN_TZ)
+            fc_by_slot[(dt.date(), dt.hour, dt.minute // 15)] = float(val)
+    except Exception as e:
+        print(f"[Warn] /ren_share_forecast nicht abrufbar ({e}).")
+
+    # 3. EPEX Day-Ahead spot prices (/price + /v2/price_next_day)
+    price_by_slot = {}
+    try:
+        p1_raw = _fetch_json(f"{API_BASE}/price?bzn={bzn}", headers)
+        for ts, p in zip(p1_raw.get("unix_seconds", []), p1_raw.get("price", [])):
+            if ts is None or p is None:
+                continue
+            dt = datetime.fromtimestamp(int(ts), tz=BERLIN_TZ)
+            price_by_slot[(dt.date(), dt.hour, dt.minute // 15)] = round(float(p) / 10.0, 2)
+    except Exception as e:
+        print(f"[Warn] /price ({bzn}) nicht abrufbar ({e}).")
+
+    try:
+        p2_raw = _fetch_json(f"{API_BASE}/v2/price_next_day?bzn={bzn}", headers)
+        for item in p2_raw.get("data", []):
+            ts_str = item.get("timestamp")
+            p_val = item.get("values", {}).get("day_ahead_price")
+            if not ts_str or p_val is None:
+                continue
+            dt = datetime.fromisoformat(ts_str).astimezone(BERLIN_TZ)
+            price_by_slot[(dt.date(), dt.hour, dt.minute // 15)] = round(float(p_val) / 10.0, 2)
+    except Exception as e:
+        print(f"[Info] /v2/price_next_day ({bzn}) noch nicht verfügbar ({e}).")
+
+    return sig_by_slot, fc_by_slot, price_by_slot, postal_code_applied
+
+
+def _build_day_payload(target_date, sig_by_slot: dict, fc_by_slot: dict, price_by_slot: dict) -> dict:
+    sig_has_q = any(k[0] == target_date and k[2] > 0 for k in sig_by_slot)
+    fc_has_q = any(k[0] == target_date and k[2] > 0 for k in fc_by_slot)
+    p_has_q = any(k[0] == target_date and k[2] > 0 for k in price_by_slot)
+
+    slots = []
+    valid_green = 0
+    valid_prices = 0
+
+    for idx in range(96):
+        hour = idx // 4
+        quarter = idx % 4
+
+        sig_pair = sig_by_slot.get((target_date, hour, quarter))
+        if sig_pair is None and not sig_has_q:
+            sig_pair = sig_by_slot.get((target_date, hour, 0))
+
+        fc_val = fc_by_slot.get((target_date, hour, quarter))
+        if fc_val is None and not fc_has_q:
+            fc_val = fc_by_slot.get((target_date, hour, 0))
+
+        p_val = price_by_slot.get((target_date, hour, quarter))
+        if p_val is None and not p_has_q:
+            p_val = price_by_slot.get((target_date, hour, 0))
+
+        sig_share = sig_pair[0] if sig_pair else None
+        sig_num = sig_pair[1] if sig_pair else None
+        raw_ren = sig_share if sig_share is not None else fc_val
+        ren_share = round(raw_ren, 1) if raw_ren is not None else None
+
+        if ren_share is not None:
+            valid_green += 1
+        if p_val is not None:
+            valid_prices += 1
+
+        slots.append([ren_share, sig_num, p_val])
+
+    return {
+        "iso_date": target_date.isoformat(),
+        "label": _format_german_date(target_date),
+        "short_label": _format_german_short(target_date),
+        "has_green": valid_green >= 16,
+        "has_prices": valid_prices >= 16,
+        "slots": slots,
+    }
+
+
+def main():
+    now_berlin = datetime.now(BERLIN_TZ)
+    today_date = now_berlin.date()
+    tomorrow_date = today_date + timedelta(days=1)
+
+    print(f"[{now_berlin.strftime('%Y-%m-%d %H:%M:%S %Z')}] Fetching Energy-Charts data...")
+    sig_by_slot, fc_by_slot, price_by_slot, pc_applied = _fetch_all_sources(COUNTRY, POSTAL_CODE, BIDDING_ZONE)
+
+    today_payload = _build_day_payload(today_date, sig_by_slot, fc_by_slot, price_by_slot)
+    tomorrow_payload = _build_day_payload(tomorrow_date, sig_by_slot, fc_by_slot, price_by_slot)
+
+    if not today_payload["has_green"]:
+        raise RuntimeError(f"Keine ausreichenden Ökostrom-Daten für {today_date} verfügbar — bestehende JSON wird nicht überschrieben.")
+
+    payload = {
+        "schema_version": 1,
+        "updated_at_iso": now_berlin.isoformat(timespec="seconds"),
+        "updated_at_label": now_berlin.strftime("%d.%m.%Y, %H:%M Uhr"),
+        "updated_time_short": now_berlin.strftime("%H:%M"),
+        "postal_code": POSTAL_CODE if pc_applied else "",
+        "postal_code_applied": pc_applied,
+        "bidding_zone": BIDDING_ZONE,
+        "today": today_payload,
+        "tomorrow": tomorrow_payload,
+    }
+
+    out_dir = os.path.dirname(OUTPUT_PATH)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+
+    print(
+        f"[Success] Wrote {OUTPUT_PATH} | today={today_payload['iso_date']} "
+        f"(green={today_payload['has_green']}, price={today_payload['has_prices']}) | "
+        f"tomorrow={tomorrow_payload['iso_date']} "
+        f"(green={tomorrow_payload['has_green']}, price={tomorrow_payload['has_prices']})"
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,30 @@
+{
+  "name": "Grünstrom Monitor (PLZ 20253)",
+  "short_name": "Grünstrom",
+  "description": "Stündlich aktualisierter Ökostrom- & Börsenpreis-Monitor im 15-Minuten-Takt für das iPhone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#065f46",
+  "theme_color": "#065f46",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
