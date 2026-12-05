@@ -1,10 +1,8 @@
 name: Stündliches Grünstrom-Datenupdate (PWA)
 
 on:
-  schedule:
-    # Läuft jede Stunde um Minute :19 (abseits der vollen Stunde, weniger GitHub-Stau)
-    - cron: '19 * * * *'
-  workflow_dispatch: # Sofortiges manuelles Update per Klick möglich
+  # Wird pünktlich stündlich um :19 vom Cloudflare Worker (epex-cron-trigger) per workflow_dispatch angestoßen
+  workflow_dispatch: # Manuelles Ausführen oder Trigger via Cloudflare Worker API
 
 permissions:
   contents: write
