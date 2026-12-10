@@ -197,6 +197,25 @@
     }
     .hero-card.amber { background: linear-gradient(135deg, #0f766e, #059669); }
     .hero-card.red { background: linear-gradient(135deg, #881337, #e11d48); }
+    .hero-card.corrently { background: linear-gradient(135deg, #1e3a8a, #2563eb); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.2); }
+
+    .cor-day-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .cor-day-box {
+      background: var(--card-muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+    }
+
+    .cor-bar { cursor: pointer; }
+    .cor-bar:hover { opacity: 0.85; }
 
     .hero-top {
       display: flex;
@@ -502,8 +521,8 @@
       max-width: 520px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
     }
 
     .nav-btn {
@@ -690,7 +709,84 @@
         </div>
       </section>
 
-      <!-- TAB 3: DETAILS -->
+      <!-- TAB 3: CORRENTLY -->
+      <section id="tab-corrently" class="hidden" style="flex-direction:column;gap:12px;">
+        <div id="cor-hero-card" class="hero-card corrently">
+          <div class="hero-top">
+            <span id="cor-hero-slot" class="tabular">● CORRENTLY GRÜNSTROMINDEX</span>
+            <span id="cor-hero-pill" class="hero-pill">PLZ 20253</span>
+          </div>
+          <div class="hero-metrics">
+            <div>
+              <div id="cor-hero-gsi" class="hero-ren tabular">–</div>
+              <div class="hero-sublbl">GSI (0–100) &bull; regional</div>
+            </div>
+            <div>
+              <div id="cor-hero-co2" class="hero-price tabular">– g</div>
+              <div class="hero-sublbl" style="text-align:right;">CO₂ / kWh (Mix)</div>
+            </div>
+          </div>
+          <div id="cor-hero-advice" class="hero-advice">Lade Corrently-Prognose...</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="kpi-title" style="color:#2563eb;">🏆 Bester GSI (100h)</div>
+            <div id="cor-kpi-peak-time" class="kpi-main tabular">–</div>
+            <div id="cor-kpi-peak-sub" class="kpi-sub tabular">–</div>
+          </div>
+          <div class="card">
+            <div class="kpi-title muted">🌿 Wenigstes CO₂</div>
+            <div id="cor-kpi-co2-time" class="kpi-main tabular">–</div>
+            <div id="cor-kpi-co2-sub" class="kpi-sub tabular">–</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-head" style="margin-top:0;">
+            <div>
+              <div style="font-size:13.5px;font-weight:800;">🧭 4-Tage-Vorschau (stündlich)</div>
+              <div id="cor-sub-info" style="font-size:10.5px;color:var(--text-muted);margin-top:1px;">Corrently GSI (0–100) &amp; CO₂ (g/kWh)</div>
+            </div>
+            <button id="btn-toggle-co2" type="button" class="pill-toggle" onclick="toggleCo2Curve()" style="border-color:#93c5fd;background:rgba(37,99,235,0.1);color:#2563eb;">CO₂-Kurve: An</button>
+          </div>
+
+          <div id="cor-day-pills" class="horizon-row"></div>
+
+          <div class="inspect-bar tabular" style="background:rgba(37,99,235,0.1);color:var(--text);">
+            <span id="cor-inspect-left">Stunde antippen für Werte</span>
+            <span id="cor-inspect-right" style="font-weight:800;color:#2563eb;"></span>
+          </div>
+
+          <div id="cor-chart-active" style="margin-top:10px;">
+            <svg id="cor-svg" viewBox="0 0 460 195" style="width:100%;height:auto;display:block;overflow:visible;"></svg>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:10px;color:var(--text-muted);margin-top:6px;">
+              <span><strong style="color:#047857;">■</strong> ≥70 Top</span>
+              <span><strong style="color:#10b981;">■</strong> ≥55 Gut</span>
+              <span><strong style="color:#3b82f6;">■</strong> ≥40 Mittel</span>
+              <span><strong style="color:#f59e0b;">■</strong> &lt;40 Niedrig</span>
+              <span><strong>---</strong> CO₂ (g/kWh)</span>
+            </div>
+          </div>
+
+          <div id="cor-chart-empty" class="empty-box hidden">
+            <strong>Corrently-Prognose gerade nicht verfügbar</strong><br />
+            Die Schnittstelle liefert aktuell keine Daten – beim nächsten stündlichen Update wird automatisch erneut abgefragt.
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:14px;font-weight:800;">📅 Tages-Spitzenwerte (Corrently)</div>
+          <div id="cor-days-grid" class="cor-day-grid"></div>
+        </div>
+
+        <div class="card" style="font-size:11.5px;color:var(--text-muted);line-height:1.5;">
+          <strong style="color:var(--text);">Hinweis zum Vergleich mit „Jetzt“:</strong>
+          Corrently berechnet einen regionalen stündlichen Grünstrom- &amp; CO₂-Index für die angegebene PLZ bis zu 100 Stunden im Voraus (ohne Börsenpreis und ohne 15-Min.-Auflösung; der Solaranteil basiert tagsüber auf einem breiteren Modellfenster).
+        </div>
+      </section>
+
+      <!-- TAB 4: DETAILS -->
       <section id="tab-details" class="hidden" style="flex-direction:column;gap:12px;">
         <div class="card" style="display:flex;flex-direction:column;gap:9px;">
           <div style="font-size:15px;font-weight:800;">🚦 Zeitfenster &amp; Netzstatus</div>
@@ -700,7 +796,7 @@
         <div class="card" style="display:flex;flex-direction:column;gap:8px;">
           <div style="font-size:15px;font-weight:800;">🔄 Stündliche Datenquelle</div>
           <p style="margin:0;font-size:12px;color:var(--text-muted);line-height:1.5;">
-            Eine GitHub Action aktualisiert <code style="font-family:monospace;">data/latest.json</code> automatisch <strong>jede Stunde um :19</strong> über die Fraunhofer-ISE Energy-Charts API (<code style="font-family:monospace;">/signal</code>, <code style="font-family:monospace;">/ren_share_forecast</code>, <code style="font-family:monospace;">/price</code>).
+            Eine GitHub Action aktualisiert <code style="font-family:monospace;">data/latest.json</code> automatisch <strong>jede Stunde um :19</strong> über die Fraunhofer-ISE Energy-Charts API (<code style="font-family:monospace;">/signal</code>, <code style="font-family:monospace;">/ren_share_forecast</code>, <code style="font-family:monospace;">/price</code>) sowie den Corrently GrünstromIndex (<code style="font-family:monospace;">/v2.0/gsi/prediction</code>).
           </p>
           <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:8px;border-top:1px solid var(--border);">
             <span style="color:var(--text-muted);">Letzter Abruf:</span>
@@ -731,6 +827,10 @@
         <span style="font-size:18px;line-height:1;">⏱️</span>
         <span style="font-size:10.5px;">Timer</span>
       </button>
+      <button id="nav-corrently" type="button" class="nav-btn" onclick="switchTab('corrently')">
+        <span style="font-size:18px;line-height:1;">🌍</span>
+        <span style="font-size:10.5px;">Corrently</span>
+      </button>
       <button id="nav-details" type="button" class="nav-btn" onclick="switchTab('details')">
         <span style="font-size:18px;line-height:1;">📋</span>
         <span style="font-size:10.5px;">Details</span>
@@ -752,6 +852,8 @@
     let timerGoal = 'eco';
     let timerHorizon = '24h';
     let lastPMax = 40;
+    let corFilterDay = 'all';
+    let corShowCo2 = true;
 
     // Theme Initialization (persisted or system default)
     function initTheme() {
@@ -765,6 +867,7 @@
       document.getElementById('btn-theme').textContent = theme === 'dark' ? '🌙' : '☀️';
       if (save) localStorage.setItem('gruenstrom_theme', theme);
       if (payload && currentTab === 'now') renderNowChart();
+      if (payload && currentTab === 'corrently') renderCorrentlyTab();
     }
 
     function toggleTheme() {
@@ -1369,15 +1472,267 @@
       document.getElementById('details-windows-list').innerHTML = html;
     }
 
+    function corBerlinParts(epochSec) {
+      const dt = new Date(epochSec * 1000);
+      const isoDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Berlin',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(dt);
+      const hmParts = new Intl.DateTimeFormat('de-DE', {
+        timeZone: 'Europe/Berlin',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(dt);
+      const hNum = parseInt(hmParts.find((p) => p.type === 'hour').value, 10) % 24;
+      const hh = String(hNum).padStart(2, '0');
+      const wd = new Intl.DateTimeFormat('de-DE', {
+        timeZone: 'Europe/Berlin',
+        weekday: 'short'
+      }).format(dt).replace('.', '');
+      const [, mm, dd] = isoDate.split('-');
+      return { isoDate, hh, hm: `${hh}:00`, shortDay: `${wd}. ${dd}.${mm}.`, shortDate: `${dd}.${mm}.` };
+    }
+
+    function corDayLabel(isoDate, todayIso) {
+      if (isoDate === todayIso) return 'Heute';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const [ty, tm, td] = todayIso.split('-').map(Number);
+      const diffDays = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ty, tm - 1, td)) / 86400000);
+      if (diffDays === 1) return 'Morgen';
+      const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      const wd = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short' }).format(dt).replace('.', '');
+      return `${wd}. ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.`;
+    }
+
+    function corGsiColor(gsi) {
+      if (gsi >= 70) return '#047857';
+      if (gsi >= 55) return '#10b981';
+      if (gsi >= 40) return '#3b82f6';
+      return '#f59e0b';
+    }
+
+    function corGsiTier(gsi) {
+      if (gsi >= 70) return 'Top-Grün';
+      if (gsi >= 55) return 'Gut';
+      if (gsi >= 40) return 'Mittel';
+      return 'Niedrig';
+    }
+
+    function setCorDayFilter(dayKey) {
+      corFilterDay = dayKey;
+      renderCorrentlyTab();
+    }
+
+    function toggleCo2Curve() {
+      corShowCo2 = !corShowCo2;
+      const btn = document.getElementById('btn-toggle-co2');
+      btn.textContent = corShowCo2 ? 'CO₂-Kurve: An' : 'CO₂-Kurve: Aus';
+      btn.style.opacity = corShowCo2 ? '1' : '0.6';
+      renderCorrentlyTab();
+    }
+
+    function renderCorrentlyTab() {
+      const cor = payload && payload.corrently;
+      const chartActive = document.getElementById('cor-chart-active');
+      const chartEmpty = document.getElementById('cor-chart-empty');
+      const daysGrid = document.getElementById('cor-days-grid');
+      const pillsWrap = document.getElementById('cor-day-pills');
+
+      if (!cor || !cor.has_data || !Array.isArray(cor.slots) || !cor.slots.length) {
+        document.getElementById('cor-hero-gsi').textContent = '–';
+        document.getElementById('cor-hero-co2').textContent = '– g';
+        document.getElementById('cor-hero-pill').textContent = 'Nicht verfügbar';
+        document.getElementById('cor-hero-advice').textContent = 'Derzeit liegen keine Corrently-Prognosedaten in data/latest.json vor.';
+        document.getElementById('cor-kpi-peak-time').textContent = '–';
+        document.getElementById('cor-kpi-peak-sub').textContent = '–';
+        document.getElementById('cor-kpi-co2-time').textContent = '–';
+        document.getElementById('cor-kpi-co2-sub').textContent = '–';
+        pillsWrap.innerHTML = '';
+        daysGrid.innerHTML = '';
+        chartActive.classList.add('hidden');
+        chartEmpty.classList.remove('hidden');
+        return;
+      }
+
+      chartActive.classList.remove('hidden');
+      chartEmpty.classList.add('hidden');
+
+      const clk = getBerlinClock();
+      const nowSec = Math.floor(Date.now() / 1000);
+      const parsed = cor.slots.map((row) => {
+        const meta = corBerlinParts(row[0]);
+        return {
+          ep: row[0],
+          gsi: row[1],
+          ee: row[2],
+          wind: row[3],
+          solar: row[4],
+          co2: row[5],
+          co2Oeko: row[6],
+          ...meta
+        };
+      });
+
+      let curSlot = parsed.find((s) => s.ep <= nowSec && nowSec < s.ep + 3600);
+      if (!curSlot) curSlot = parsed.find((s) => s.ep >= nowSec) || parsed[0];
+
+      const peakSlot = parsed.reduce((a, b) => (b.gsi > a.gsi ? b : a), parsed[0]);
+      const validCo2 = parsed.filter((s) => s.co2 !== null);
+      const minCo2Slot = validCo2.length ? validCo2.reduce((a, b) => (b.co2 < a.co2 ? b : a), validCo2[0]) : null;
+
+      const locTxt = cor.city ? `PLZ ${cor.zip} • ${cor.city}` : `PLZ ${cor.zip}`;
+      document.getElementById('cor-hero-slot').textContent = `● JETZT (${curSlot.hm} Uhr) • ${corGsiTier(curSlot.gsi)}`;
+      document.getElementById('cor-hero-pill').textContent = cor.stale ? `${locTxt} (Zwischenstand)` : locTxt;
+      document.getElementById('cor-hero-gsi').textContent = fmtDe(curSlot.gsi);
+      document.getElementById('cor-hero-co2').textContent = curSlot.co2 !== null ? `${curSlot.co2} g` : '– g';
+
+      const mixInfo = curSlot.wind !== null && curSlot.solar !== null
+        ? `Wind ${curSlot.wind} / Solar ${curSlot.solar}`
+        : `EE-Wert ${curSlot.ee ?? '–'}`;
+      const peakLbl = `${corDayLabel(peakSlot.isoDate, clk.isoDate)} ${peakSlot.hm} Uhr`;
+      document.getElementById('cor-hero-advice').innerHTML =
+        `📍 <strong>Aktuell:</strong> ${mixInfo}${curSlot.co2Oeko !== null ? ` &bull; Ökostrom ${curSlot.co2Oeko} g CO₂` : ''}<br>` +
+        `🏆 <strong>Top-Prognose (100h):</strong> <strong>${peakLbl}</strong> mit GSI <strong>${fmtDe(peakSlot.gsi)}</strong> (${peakSlot.co2 ?? '–'} g CO₂)`;
+
+      document.getElementById('cor-kpi-peak-time').textContent = peakLbl;
+      document.getElementById('cor-kpi-peak-sub').textContent = `GSI ${fmtDe(peakSlot.gsi)} • EE ${peakSlot.ee ?? '–'}`;
+      if (minCo2Slot) {
+        document.getElementById('cor-kpi-co2-time').textContent = `${corDayLabel(minCo2Slot.isoDate, clk.isoDate)} ${minCo2Slot.hm}`;
+        document.getElementById('cor-kpi-co2-sub').textContent = `${minCo2Slot.co2} g/kWh (GSI ${fmtDe(minCo2Slot.gsi)})`;
+      }
+
+      // Group by Berlin date
+      const dayOrder = [];
+      const byDay = {};
+      parsed.forEach((s) => {
+        if (!byDay[s.isoDate]) {
+          byDay[s.isoDate] = [];
+          dayOrder.push(s.isoDate);
+        }
+        byDay[s.isoDate].push(s);
+      });
+
+      if (corFilterDay !== 'all' && !byDay[corFilterDay]) corFilterDay = 'all';
+
+      let pillsHtml = `<button type="button" class="hor-pill ${corFilterDay === 'all' ? 'active' : ''}" onclick="setCorDayFilter('all')">Alle (${parsed.length}h)</button>`;
+      dayOrder.forEach((iso) => {
+        const lbl = corDayLabel(iso, clk.isoDate);
+        pillsHtml += `<button type="button" class="hor-pill ${corFilterDay === iso ? 'active' : ''}" onclick="setCorDayFilter('${iso}')">${lbl}</button>`;
+      });
+      pillsWrap.innerHTML = pillsHtml;
+
+      const visible = corFilterDay === 'all' ? parsed : (byDay[corFilterDay] || parsed);
+      const subUpdated = cor.fetched_at_label ? `Stand ${cor.fetched_at_label}${cor.stale ? ' (Zwischenspeicher)' : ''}` : '';
+      document.getElementById('cor-sub-info').textContent = `${visible.length} Stunden • ${subUpdated}`;
+
+      // Render SVG chart
+      const svg = document.getElementById('cor-svg');
+      const W = 460, H = 195, padL = 28, padR = 34, padT = 16, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const step = cw / visible.length;
+      const bw = Math.max(2, step * 0.72);
+      const co2Vals = visible.map((s) => s.co2).filter((v) => v !== null);
+      const co2Max = co2Vals.length ? Math.max(300, Math.ceil(Math.max(...co2Vals) / 50) * 50) : 300;
+      const lineCol = getComputedStyle(document.documentElement).getPropertyValue('--curve-col').trim() || '#1e293b';
+      const gridCol = getComputedStyle(document.documentElement).getPropertyValue('--grid-line').trim() || '#e2e8f0';
+      const mutedCol = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#64748b';
+
+      let svgHtml = '';
+      [0, 25, 50, 75, 100].forEach((v) => {
+        const y = padT + ch - (v / 100) * ch;
+        svgHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1"/>`;
+        svgHtml += `<text x="${padL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="8.5" font-weight="700" fill="${mutedCol}">${v}</text>`;
+      });
+      if (corShowCo2) {
+        [0, Math.round(co2Max / 2), co2Max].forEach((c) => {
+          const y = padT + ch - (c / co2Max) * ch;
+          svgHtml += `<text x="${W - padR + 4}" y="${(y + 3).toFixed(1)}" font-size="8" font-weight="700" fill="${mutedCol}">${c}g</text>`;
+        });
+      }
+
+      const co2Pts = [];
+      visible.forEach((s, i) => {
+        const cx = padL + i * step + step / 2;
+        const barH = Math.max(2, (s.gsi / 100) * ch);
+        const barY = padT + ch - barH;
+        const col = corGsiColor(s.gsi);
+        const isCur = s.ep === curSlot.ep;
+        const ring = isCur ? `stroke="${lineCol}" stroke-width="1.3"` : '';
+        svgHtml += `<rect class="cor-bar" data-ci="${i}" x="${(cx - bw / 2).toFixed(2)}" y="${barY.toFixed(1)}" width="${bw.toFixed(2)}" height="${barH.toFixed(1)}" rx="1.5" fill="${col}" ${ring}/>`;
+
+        if (s.co2 !== null) {
+          const cy = padT + ch - (s.co2 / co2Max) * ch;
+          co2Pts.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
+        }
+
+        if (corFilterDay === 'all') {
+          if (s.hh === '00') {
+            svgHtml += `<line x1="${(padL + i * step).toFixed(1)}" y1="${padT}" x2="${(padL + i * step).toFixed(1)}" y2="${padT + ch}" stroke="${mutedCol}" stroke-opacity="0.45" stroke-dasharray="2,2"/>`;
+            svgHtml += `<text x="${(padL + i * step + 2).toFixed(1)}" y="${H - 9}" font-size="8.5" font-weight="700" fill="${mutedCol}">${s.shortDate}</text>`;
+          }
+        } else if (parseInt(s.hh, 10) % 3 === 0) {
+          svgHtml += `<text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${mutedCol}">${s.hh}</text>`;
+        }
+      });
+
+      if (corShowCo2 && co2Pts.length >= 2) {
+        svgHtml += `<polyline fill="none" stroke="${lineCol}" stroke-width="1.6" stroke-dasharray="3,3" stroke-opacity="0.7" pointer-events="none" points="${co2Pts.join(' ')}"/>`;
+      }
+
+      visible.forEach((_, i) => {
+        svgHtml += `<rect class="cor-hit" data-ci="${i}" x="${(padL + i * step).toFixed(2)}" y="${padT}" width="${step.toFixed(2)}" height="${ch}" fill="transparent" style="cursor:pointer;"/>`;
+      });
+
+      svg.innerHTML = svgHtml;
+
+      const inspectSlot = (s) => {
+        const dl = corDayLabel(s.isoDate, clk.isoDate);
+        const ws = s.wind !== null && s.solar !== null ? ` (W ${s.wind} / S ${s.solar})` : '';
+        document.getElementById('cor-inspect-left').innerHTML = `${dl} ${s.hm}: <strong>GSI ${fmtDe(s.gsi)}</strong>${ws}`;
+        document.getElementById('cor-inspect-right').textContent = s.co2 !== null ? `${s.co2} g CO₂` : '';
+      };
+
+      const defaultTarget = visible.find((s) => s.ep === curSlot.ep) || visible.reduce((a, b) => (b.gsi > a.gsi ? b : a), visible[0]);
+      inspectSlot(defaultTarget);
+
+      svg.querySelectorAll('.cor-hit').forEach((el) => {
+        const handler = () => inspectSlot(visible[parseInt(el.getAttribute('data-ci'), 10)]);
+        el.addEventListener('mouseenter', handler);
+        el.addEventListener('click', handler);
+      });
+
+      // Daily summary cards
+      let daysHtml = '';
+      dayOrder.forEach((iso) => {
+        const rows = byDay[iso];
+        const dMax = rows.reduce((a, b) => (b.gsi > a.gsi ? b : a), rows[0]);
+        const dMin = rows.reduce((a, b) => (b.gsi < a.gsi ? b : a), rows[0]);
+        const cVals = rows.map((r) => r.co2).filter((v) => v !== null);
+        const cTxt = cVals.length ? `${Math.min(...cVals)}–${Math.max(...cVals)} g CO₂` : 'k. A.';
+        daysHtml += `
+          <div class="cor-day-box">
+            <div style="font-weight:800;margin-bottom:3px;">${corDayLabel(iso, clk.isoDate)}</div>
+            <div>Max: <strong style="color:${corGsiColor(dMax.gsi)};">${fmtDe(dMax.gsi)}</strong> (${dMax.hm})</div>
+            <div style="color:var(--text-muted);">Min: ${fmtDe(dMin.gsi)} (${dMin.hm})</div>
+            <div style="color:var(--text-muted);margin-top:2px;">${cTxt}</div>
+          </div>`;
+      });
+      daysGrid.innerHTML = daysHtml;
+    }
+
     function switchTab(tab) {
       currentTab = tab;
-      ['now', 'timer', 'details'].forEach((t) => {
+      ['now', 'timer', 'corrently', 'details'].forEach((t) => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
       });
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (tab === 'now') renderNowChart();
       else if (tab === 'timer') renderTimerTab();
+      else if (tab === 'corrently') renderCorrentlyTab();
       else renderDetailsTab();
     }
 
@@ -1451,6 +1806,7 @@
         renderHeroAndKpis();
         renderNowChart();
         renderTimerTab();
+        renderCorrentlyTab();
         renderDetailsTab();
         if (manual) showToast(`✓ Aktualisiert (${json.updated_time_short} Uhr)`);
       } catch (err) {
@@ -1481,6 +1837,7 @@
         renderHeroAndKpis();
         if (currentTab === 'now') renderNowChart();
         if (currentTab === 'timer') renderTimerTab();
+        if (currentTab === 'corrently') renderCorrentlyTab();
       }
     }, 60 * 1000);
 

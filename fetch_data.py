@@ -2,17 +2,21 @@
 """
 Hourly Data Updater for the Grünstrom Monitor iPhone PWA.
 Uses Python standard library only: fetches Fraunhofer ISE 15-minute renewable share
-(/ren_share_forecast), Strom-Ampel (/signal with postal_code), and EPEX Spot prices
-(/price and /v2/price_next_day) from Energy-Charts API and writes data/latest.json.
+(/ren_share_forecast), Strom-Ampel (/signal with postal_code), EPEX Spot prices
+(/price and /v2/price_next_day) from Energy-Charts API, and Corrently GrünstromIndex
+(/v2.0/gsi/prediction) and writes data/latest.json.
 """
 
 import os
 import json
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 API_BASE = "https://api.energy-charts.info"
+CORRENTLY_API_BASE = "https://api.corrently.io/v2.0/gsi/prediction"
+CORRENTLY_TOKEN = os.getenv("CORRENTLY_TOKEN", "").strip()
 COUNTRY = os.getenv("COUNTRY", "de")
 POSTAL_CODE = os.getenv("POSTAL_CODE", "20253")
 BIDDING_ZONE = os.getenv("BIDDING_ZONE", "DE-LU")
@@ -166,6 +170,90 @@ def _build_day_payload(target_date, sig_by_slot: dict, fc_by_slot: dict, price_b
     }
 
 
+def _round_int(val):
+    return int(round(float(val))) if val is not None else None
+
+
+def _load_cached_corrently(output_path: str) -> dict | None:
+    if not output_path or not os.path.exists(output_path):
+        return None
+    try:
+        with open(output_path, "r", encoding="utf-8") as f:
+            prev = json.load(f)
+        cor = prev.get("corrently")
+        if isinstance(cor, dict) and cor.get("has_data") and cor.get("slots"):
+            cor_copy = dict(cor)
+            cor_copy["stale"] = True
+            return cor_copy
+    except Exception:
+        return None
+    return None
+
+
+def _fetch_corrently_gsi(postal_code: str, now_berlin: datetime, output_path: str) -> dict:
+    """Fetch 100h hourly Corrently GrünstromIndex prediction for a German postal code."""
+    pc = (postal_code or "20253").strip() or "20253"
+    params = {"zip": pc}
+    if CORRENTLY_TOKEN:
+        params["token"] = CORRENTLY_TOKEN
+    url = f"{CORRENTLY_API_BASE}?{urllib.parse.urlencode(params)}"
+    headers = {"User-Agent": "Gruenstrom-PWA-Updater/1.0"}
+
+    try:
+        raw = _fetch_json(url, headers)
+        forecast = raw.get("forecast")
+        if not isinstance(forecast, list) or not forecast:
+            err_msg = raw.get("err") or "Keine Prognosedaten"
+            raise ValueError(err_msg)
+
+        by_epoch = {}
+        for item in forecast:
+            ep = item.get("epochtime")
+            gsi = item.get("gsi")
+            if ep is None or gsi is None:
+                continue
+            ep_int = int(ep)
+            by_epoch[ep_int] = [
+                ep_int,
+                round(float(gsi), 1),
+                _round_int(item.get("eevalue")),
+                _round_int(item.get("ewind")),
+                _round_int(item.get("esolar")),
+                _round_int(item.get("co2_g_standard")),
+                _round_int(item.get("co2_g_oekostrom")),
+            ]
+
+        slots = [by_epoch[k] for k in sorted(by_epoch)]
+        if not slots:
+            raise ValueError("Leere Corrently-Slotliste")
+
+        loc = raw.get("location") or {}
+        return {
+            "has_data": True,
+            "stale": False,
+            "zip": str(loc.get("zip") or pc),
+            "city": str(loc.get("city") or ""),
+            "fetched_at_iso": now_berlin.isoformat(timespec="seconds"),
+            "fetched_at_label": now_berlin.strftime("%d.%m.%Y, %H:%M Uhr"),
+            "slots": slots,
+        }
+    except Exception as e:
+        print(f"[Warn] Corrently GSI (PLZ {pc}) fehlgeschlagen ({e}).")
+        cached = _load_cached_corrently(output_path)
+        if cached:
+            print("[Info] Verwende letzten zwischengespeicherten Corrently-Stand.")
+            return cached
+        return {
+            "has_data": False,
+            "stale": False,
+            "zip": pc,
+            "city": "",
+            "fetched_at_iso": None,
+            "fetched_at_label": None,
+            "slots": [],
+        }
+
+
 def main():
     now_berlin = datetime.now(BERLIN_TZ)
     today_date = now_berlin.date()
@@ -173,6 +261,9 @@ def main():
 
     print(f"[{now_berlin.strftime('%Y-%m-%d %H:%M:%S %Z')}] Fetching Energy-Charts data...")
     sig_by_slot, fc_by_slot, price_by_slot, pc_applied = _fetch_all_sources(COUNTRY, POSTAL_CODE, BIDDING_ZONE)
+
+    print(f"[{now_berlin.strftime('%Y-%m-%d %H:%M:%S %Z')}] Fetching Corrently GSI data (PLZ {POSTAL_CODE})...")
+    corrently_payload = _fetch_corrently_gsi(POSTAL_CODE, now_berlin, OUTPUT_PATH)
 
     today_payload = _build_day_payload(today_date, sig_by_slot, fc_by_slot, price_by_slot)
     tomorrow_payload = _build_day_payload(tomorrow_date, sig_by_slot, fc_by_slot, price_by_slot)
@@ -190,6 +281,7 @@ def main():
         "bidding_zone": BIDDING_ZONE,
         "today": today_payload,
         "tomorrow": tomorrow_payload,
+        "corrently": corrently_payload,
     }
 
     out_dir = os.path.dirname(OUTPUT_PATH)
@@ -202,7 +294,8 @@ def main():
         f"[Success] Wrote {OUTPUT_PATH} | today={today_payload['iso_date']} "
         f"(green={today_payload['has_green']}, price={today_payload['has_prices']}) | "
         f"tomorrow={tomorrow_payload['iso_date']} "
-        f"(green={tomorrow_payload['has_green']}, price={tomorrow_payload['has_prices']})"
+        f"(green={tomorrow_payload['has_green']}, price={tomorrow_payload['has_prices']}) | "
+        f"corrently={corrently_payload['has_data']} (slots={len(corrently_payload['slots'])})"
     )
 
 
