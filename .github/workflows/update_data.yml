@@ -29,17 +29,19 @@ jobs:
           POSTAL_CODE: '20253'
           BIDDING_ZONE: 'DE-LU'
           OUTPUT_PATH: 'data/latest.json'
+          DB_PATH: 'data/gruenstrom.db'
+          DB_SNAPSHOT_HOUR: '23'
         run: |
           python fetch_data.py
 
-      - name: Aktualisierte data/latest.json committen
+      - name: Aktualisierte Daten & SQLite-Datenbank committen
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet data/latest.json; then
-            echo "Keine Änderung in data/latest.json – kein Commit nötig."
+          if [ -z "$(git status --porcelain data/)" ]; then
+            echo "Keine Änderung im Ordner data/ – kein Commit nötig."
           else
-            git add data/latest.json
+            git add data/
             git commit -m "chore: stündliches Grünstrom-Update"
             git push
           fi
