@@ -9,6 +9,7 @@ Uses Python standard library only: fetches Fraunhofer ISE 15-minute renewable sh
 
 import os
 import json
+import sqlite3
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -21,6 +22,9 @@ COUNTRY = os.getenv("COUNTRY", "de")
 POSTAL_CODE = os.getenv("POSTAL_CODE", "20253")
 BIDDING_ZONE = os.getenv("BIDDING_ZONE", "DE-LU")
 OUTPUT_PATH = os.getenv("OUTPUT_PATH", "data/latest.json")
+DB_PATH = os.getenv("DB_PATH", "data/gruenstrom.db").strip()
+DB_SNAPSHOT_HOUR = int(os.getenv("DB_SNAPSHOT_HOUR", "23"))
+FORCE_DB_SAVE = os.getenv("FORCE_DB_SAVE", "").strip().lower() in ("1", "true", "yes")
 BERLIN_TZ = ZoneInfo("Europe/Berlin")
 
 GERMAN_WEEKDAYS = [
@@ -254,6 +258,162 @@ def _fetch_corrently_gsi(postal_code: str, now_berlin: datetime, output_path: st
         }
 
 
+def _signal_label(sig) -> str | None:
+    return {-1: "Engpass", 0: "Rot", 1: "Gelb", 2: "Grün"}.get(sig)
+
+
+def _save_day_to_sqlite(db_path: str, day_payload: dict, postal_code: str, saved_at_iso: str) -> int:
+    """Persist the 96 quarter-hour Energy-Charts values of one day into SQLite."""
+    db_dir = os.path.dirname(db_path)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+
+    iso_date = day_payload["iso_date"]
+    target_date = datetime.fromisoformat(iso_date).date()
+    slots = day_payload.get("slots", [])
+
+    rows = []
+    ren_vals = []
+    price_vals = []
+    counts = {2: 0, 1: 0, 0: 0, -1: 0}
+
+    for idx, entry in enumerate(slots):
+        h = idx // 4
+        m = (idx % 4) * 15
+        ren_share, sig_num, price_ct = entry[0], entry[1], entry[2]
+        slot_dt = datetime(target_date.year, target_date.month, target_date.day, h, m, tzinfo=BERLIN_TZ)
+        rows.append((
+            iso_date,
+            idx,
+            f"{h:02d}:{m:02d}",
+            slot_dt.isoformat(timespec="seconds"),
+            ren_share,
+            sig_num,
+            _signal_label(sig_num),
+            price_ct,
+            postal_code,
+            saved_at_iso,
+        ))
+        if ren_share is not None:
+            ren_vals.append(float(ren_share))
+        if price_ct is not None:
+            price_vals.append(float(price_ct))
+        if sig_num in counts:
+            counts[sig_num] += 1
+
+    avg_ren = round(sum(ren_vals) / len(ren_vals), 2) if ren_vals else None
+    min_ren = min(ren_vals) if ren_vals else None
+    max_ren = max(ren_vals) if ren_vals else None
+    avg_price = round(sum(price_vals) / len(price_vals), 2) if price_vals else None
+    min_price = min(price_vals) if price_vals else None
+    max_price = max(price_vals) if price_vals else None
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("PRAGMA journal_mode=DELETE;")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ampel_slots (
+                iso_date TEXT NOT NULL,
+                slot_idx INTEGER NOT NULL,
+                time_local TEXT NOT NULL,
+                timestamp_iso TEXT NOT NULL,
+                ren_share REAL,
+                signal INTEGER,
+                signal_label TEXT,
+                price_ct REAL,
+                postal_code TEXT,
+                saved_at_iso TEXT NOT NULL,
+                PRIMARY KEY (iso_date, slot_idx)
+            );
+            """
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_ampel_date ON ampel_slots (iso_date);")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS daily_summary (
+                iso_date TEXT PRIMARY KEY,
+                postal_code TEXT,
+                slots_count INTEGER NOT NULL,
+                avg_ren_share REAL,
+                min_ren_share REAL,
+                max_ren_share REAL,
+                green_slots INTEGER NOT NULL,
+                yellow_slots INTEGER NOT NULL,
+                red_slots INTEGER NOT NULL,
+                congestion_slots INTEGER NOT NULL,
+                avg_price_ct REAL,
+                min_price_ct REAL,
+                max_price_ct REAL,
+                saved_at_iso TEXT NOT NULL
+            );
+            """
+        )
+        conn.executemany(
+            """
+            INSERT INTO ampel_slots (
+                iso_date, slot_idx, time_local, timestamp_iso,
+                ren_share, signal, signal_label, price_ct, postal_code, saved_at_iso
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(iso_date, slot_idx) DO UPDATE SET
+                time_local = excluded.time_local,
+                timestamp_iso = excluded.timestamp_iso,
+                ren_share = excluded.ren_share,
+                signal = excluded.signal,
+                signal_label = excluded.signal_label,
+                price_ct = excluded.price_ct,
+                postal_code = excluded.postal_code,
+                saved_at_iso = excluded.saved_at_iso
+            """,
+            rows,
+        )
+        conn.execute(
+            """
+            INSERT INTO daily_summary (
+                iso_date, postal_code, slots_count,
+                avg_ren_share, min_ren_share, max_ren_share,
+                green_slots, yellow_slots, red_slots, congestion_slots,
+                avg_price_ct, min_price_ct, max_price_ct, saved_at_iso
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(iso_date) DO UPDATE SET
+                postal_code = excluded.postal_code,
+                slots_count = excluded.slots_count,
+                avg_ren_share = excluded.avg_ren_share,
+                min_ren_share = excluded.min_ren_share,
+                max_ren_share = excluded.max_ren_share,
+                green_slots = excluded.green_slots,
+                yellow_slots = excluded.yellow_slots,
+                red_slots = excluded.red_slots,
+                congestion_slots = excluded.congestion_slots,
+                avg_price_ct = excluded.avg_price_ct,
+                min_price_ct = excluded.min_price_ct,
+                max_price_ct = excluded.max_price_ct,
+                saved_at_iso = excluded.saved_at_iso
+            """,
+            (
+                iso_date,
+                postal_code,
+                len(rows),
+                avg_ren,
+                min_ren,
+                max_ren,
+                counts[2],
+                counts[1],
+                counts[0],
+                counts[-1],
+                avg_price,
+                min_price,
+                max_price,
+                saved_at_iso,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return len(ren_vals)
+
+
 def main():
     now_berlin = datetime.now(BERLIN_TZ)
     today_date = now_berlin.date()
@@ -297,6 +457,20 @@ def main():
         f"(green={tomorrow_payload['has_green']}, price={tomorrow_payload['has_prices']}) | "
         f"corrently={corrently_payload['has_data']} (slots={len(corrently_payload['slots'])})"
     )
+
+    if DB_PATH:
+        db_missing = not os.path.exists(DB_PATH)
+        if db_missing or now_berlin.hour == DB_SNAPSHOT_HOUR or FORCE_DB_SAVE:
+            saved_n = _save_day_to_sqlite(
+                DB_PATH,
+                today_payload,
+                POSTAL_CODE if pc_applied else "",
+                payload["updated_at_iso"],
+            )
+            reason = "initial" if db_missing else ("forced" if FORCE_DB_SAVE else f"{DB_SNAPSHOT_HOUR}:xx-Snapshot")
+            print(f"[DB] Saved {today_payload['iso_date']} ({saved_n}/96 Slots, {reason}) -> {DB_PATH}")
+        else:
+            print(f"[DB] Übersprungen (tägliche Speicherung erfolgt um {DB_SNAPSHOT_HOUR:02d}:19 Uhr).")
 
 
 if __name__ == "__main__":
