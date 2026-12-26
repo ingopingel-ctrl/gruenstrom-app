@@ -914,7 +914,10 @@
       }
 
       const staleEl = document.getElementById('stale-banner');
-      if (!isLiveDateMatch) {
+      if (payload.energy_charts_stale) {
+        staleEl.innerHTML = `⚠️ <strong>Energy-Charts-Server derzeit nicht erreichbar</strong> (letzter Stand: ${payload.updated_at_label}). Der Tab <strong>„Corrently“</strong> wird weiter stündlich aktualisiert.`;
+        staleEl.classList.remove('hidden');
+      } else if (!isLiveDateMatch) {
         staleEl.innerHTML = `ℹ️ Anzeige nutzt gespeicherte Daten vom <strong>${payload.today.short_label}</strong> (Stand ${payload.updated_at_label}). Tippe oben rechts auf <strong>↻</strong> oder prüfe den stündlichen GitHub-Action-Lauf.`;
         staleEl.classList.remove('hidden');
       } else {

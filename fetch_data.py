@@ -9,6 +9,7 @@ Uses Python standard library only: fetches Fraunhofer ISE 15-minute renewable sh
 
 import os
 import json
+import time
 import sqlite3
 import urllib.parse
 import urllib.request
@@ -45,10 +46,18 @@ def _format_german_short(d) -> str:
     return f"{GERMAN_WEEKDAYS_SHORT[d.weekday()]} {d.day:02d}.{d.month:02d}."
 
 
-def _fetch_json(url: str, headers: dict) -> dict:
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def _fetch_json(url: str, headers: dict, retries: int = 2) -> dict:
+    last_err = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception as err:
+            last_err = err
+            if attempt + 1 < retries:
+                time.sleep(2)
+    raise last_err
 
 
 def _fetch_all_sources(country: str, postal_code: str, bzn: str) -> tuple[dict, dict, dict, bool]:
@@ -178,23 +187,29 @@ def _round_int(val):
     return int(round(float(val))) if val is not None else None
 
 
-def _load_cached_corrently(output_path: str) -> dict | None:
+def _load_existing_payload(output_path: str) -> dict | None:
     if not output_path or not os.path.exists(output_path):
         return None
     try:
         with open(output_path, "r", encoding="utf-8") as f:
-            prev = json.load(f)
-        cor = prev.get("corrently")
-        if isinstance(cor, dict) and cor.get("has_data") and cor.get("slots"):
-            cor_copy = dict(cor)
-            cor_copy["stale"] = True
-            return cor_copy
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
     except Exception:
         return None
+
+
+def _extract_cached_corrently(prev: dict | None) -> dict | None:
+    if not prev:
+        return None
+    cor = prev.get("corrently")
+    if isinstance(cor, dict) and cor.get("has_data") and cor.get("slots"):
+        cor_copy = dict(cor)
+        cor_copy["stale"] = True
+        return cor_copy
     return None
 
 
-def _fetch_corrently_gsi(postal_code: str, now_berlin: datetime, output_path: str) -> dict:
+def _fetch_corrently_gsi(postal_code: str, now_berlin: datetime, prev_payload: dict | None) -> dict:
     """Fetch 100h hourly Corrently GrünstromIndex prediction for a German postal code."""
     pc = (postal_code or "20253").strip() or "20253"
     params = {"zip": pc}
@@ -243,7 +258,7 @@ def _fetch_corrently_gsi(postal_code: str, now_berlin: datetime, output_path: st
         }
     except Exception as e:
         print(f"[Warn] Corrently GSI (PLZ {pc}) fehlgeschlagen ({e}).")
-        cached = _load_cached_corrently(output_path)
+        cached = _extract_cached_corrently(prev_payload)
         if cached:
             print("[Info] Verwende letzten zwischengespeicherten Corrently-Stand.")
             return cached
@@ -414,25 +429,65 @@ def _save_day_to_sqlite(db_path: str, day_payload: dict, postal_code: str, saved
     return len(ren_vals)
 
 
+def _write_payload(output_path: str, payload: dict) -> None:
+    out_dir = os.path.dirname(output_path)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def main():
     now_berlin = datetime.now(BERLIN_TZ)
     today_date = now_berlin.date()
     tomorrow_date = today_date + timedelta(days=1)
+    prev_payload = _load_existing_payload(OUTPUT_PATH)
 
     print(f"[{now_berlin.strftime('%Y-%m-%d %H:%M:%S %Z')}] Fetching Energy-Charts data...")
     sig_by_slot, fc_by_slot, price_by_slot, pc_applied = _fetch_all_sources(COUNTRY, POSTAL_CODE, BIDDING_ZONE)
 
     print(f"[{now_berlin.strftime('%Y-%m-%d %H:%M:%S %Z')}] Fetching Corrently GSI data (PLZ {POSTAL_CODE})...")
-    corrently_payload = _fetch_corrently_gsi(POSTAL_CODE, now_berlin, OUTPUT_PATH)
+    corrently_payload = _fetch_corrently_gsi(POSTAL_CODE, now_berlin, prev_payload)
 
     today_payload = _build_day_payload(today_date, sig_by_slot, fc_by_slot, price_by_slot)
     tomorrow_payload = _build_day_payload(tomorrow_date, sig_by_slot, fc_by_slot, price_by_slot)
 
     if not today_payload["has_green"]:
-        raise RuntimeError(f"Keine ausreichenden Ökostrom-Daten für {today_date} verfügbar — bestehende JSON wird nicht überschrieben.")
+        has_valid_prev = (
+            prev_payload is not None
+            and isinstance(prev_payload.get("today"), dict)
+            and prev_payload["today"].get("has_green")
+        )
+        if not has_valid_prev:
+            raise RuntimeError(
+                f"Keine ausreichenden Ökostrom-Daten für {today_date} verfügbar — und kein vorheriger Stand in {OUTPUT_PATH}."
+            )
+
+        fallback_payload = {
+            "schema_version": prev_payload.get("schema_version", 1),
+            "energy_charts_stale": True,
+            "updated_at_iso": prev_payload.get("updated_at_iso"),
+            "updated_at_label": prev_payload.get("updated_at_label"),
+            "updated_time_short": prev_payload.get("updated_time_short"),
+            "postal_code": prev_payload.get("postal_code", ""),
+            "postal_code_applied": prev_payload.get("postal_code_applied", False),
+            "bidding_zone": prev_payload.get("bidding_zone", BIDDING_ZONE),
+            "today": prev_payload["today"],
+            "tomorrow": prev_payload.get("tomorrow", tomorrow_payload),
+            "corrently": corrently_payload,
+        }
+        _write_payload(OUTPUT_PATH, fallback_payload)
+        print(
+            f"[Warn] Energy-Charts derzeit nicht verfügbar für {today_date} — "
+            f"behalte letzten Stand ({prev_payload.get('updated_at_label')}), "
+            f"corrently={corrently_payload['has_data']} (slots={len(corrently_payload['slots'])}). "
+            f"SQLite-Snapshot übersprungen."
+        )
+        return
 
     payload = {
         "schema_version": 1,
+        "energy_charts_stale": False,
         "updated_at_iso": now_berlin.isoformat(timespec="seconds"),
         "updated_at_label": now_berlin.strftime("%d.%m.%Y, %H:%M Uhr"),
         "updated_time_short": now_berlin.strftime("%H:%M"),
@@ -444,11 +499,7 @@ def main():
         "corrently": corrently_payload,
     }
 
-    out_dir = os.path.dirname(OUTPUT_PATH)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    _write_payload(OUTPUT_PATH, payload)
 
     print(
         f"[Success] Wrote {OUTPUT_PATH} | today={today_payload['iso_date']} "
